@@ -11,6 +11,8 @@
 | 2026-12-11 23:58 | e605e5b(고치기 전), 22e7589(가리기 없이 넣은 커밋) | 구현 시작 - 작업 0 준비 | `tests/evidence/20261211-2358-redact-skip-before.md` | 없음 | 절차 F 사례 2: 증거 파일 25~28줄이 가리기 스크립트를 거치지 않았음 |
 | 2026-12-12 00:00 | aca0e3e(고치기 전), 고친 커밋은 이 줄을 더한 커밋 | 구현 시작 - 작업 0 준비 | `tests/evidence/20261212-0000-redact-skip-after.md` | 없음 | 사례 2 고친 뒤: 증거 파일을 가리기 스크립트로 다시 저장, `tests/evidence.test.ts` 포함 시험 14개 통과, 비밀 값 검색 0건 |
 | 2026-12-12 00:12 | 46b2553(확인한 판) | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0012-default-privileges-probe.md` | 없음 | 사례 3: 작업 2 전에 Supabase MCP로 기본 권한을 확인함. 새 테이블에 anon, authenticated, service_role 모두 SELECT 등이 없고, `IN SCHEMA` 기본 권한 회수는 함수의 PUBLIC 실행 권한에 효과가 없음 |
+| 2026-12-12 00:14 | 5dfe3ad | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0014-rls-before.md` | 없음 | 작업 2 2단계: 테이블이 없을 때 `tests/db/rls.test.ts` 17개 중 11개 실패 |
+| 2026-12-12 00:18 | a048831 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0018-rls.md` | 없음 | 작업 2: `001_tables.sql` 적용 뒤 Supabase MCP로 7개 테이블 RLS 켜짐, 권한, 정책, 보조 함수 권한 조회. 시험 계정 6개, rls 시험 24개 통과, 전체 41개 통과. 보조 함수 실행 권한을 빼면 정책이 42501로 실패함(되돌림) |
 
 ## 클로드의 결과가 실제와 다른 사례
 
@@ -39,7 +41,7 @@
   - 새 테이블의 권한은 `{postgres=arwdDxtm/postgres,anon=Dxtm/postgres,authenticated=Dxtm/postgres,service_role=Dxtm/postgres}`이다. anon과 authenticated는 SELECT, INSERT, UPDATE, DELETE를 기본으로 받지 않는다(TRUNCATE, REFERENCES, TRIGGER, MAINTAIN만 받음). service_role도 같아서, GRANT하지 않으면 `admin()`이 `qz_` 테이블을 읽거나 쓰지 못한다.
   - 새 함수의 권한은 NULL(PUBLIC 실행 가능)이다. 이것은 DESIGN이 맞다.
   - `alter default privileges in schema public revoke execute on functions from public` 뒤에 만든 함수도 권한이 NULL이다. 스키마를 지정하면 효과가 없다. 스키마를 지정하지 않은 `alter default privileges for role postgres revoke execute on functions from public` 뒤에는 `{postgres=X/postgres}`이고 anon, authenticated 모두 실행할 수 없다.
-- 다. 고친 것: (작업 2 적용 뒤 채움)
+- 다. 고친 것: 위 확인을 커밋(15ebca7)한 뒤 `db/migrations/001_tables.sql`(a68e6fc)을 썼다. `qz_` 테이블 7개에 service_role의 SELECT, INSERT, UPDATE, DELETE를 주고, 함수 기본 권한 회수는 스키마를 지정하지 않은 `alter default privileges for role postgres revoke execute on functions from public`으로 했다. 적용 뒤 MCP 조회에서 7개 테이블의 권한이 `service_role=arwdDxtm`, 전역 기본 권한이 `{postgres=X/postgres}`이고, `node tests/db/setup-test-users.mjs`(admin으로 `qz_profiles`를 읽고 넣음)와 rls 시험 24개가 통과했다(원문 `tests/evidence/20261212-0018-rls.md`). DESIGN 5.2절 글은 고치지 않고 이 사례로 남긴다.
 
 ## 계획과 다르게 한 것
 
@@ -49,3 +51,8 @@
 | 2026-12-11 | 비밀 값 검색 패턴 | PLAN 절차 E 4번, 작업 13 3단계 | 실제 키 모양으로 좁힌 패턴 | 위 사례 1 |
 | 2026-12-11 | Vitest 설정 파일 이름 | PLAN 작업 1: `vitest.config.ts` | `vitest.config.mts` | `.ts`로 두면 Vite가 ESM 문법 경고를 냄 |
 | 2026-12-11 | redact가 가리는 것 | PLAN 작업 1 시험 6개 | 시험 3개를 더함(주소 속 토큰, JWT 단독, JSON 헤더 속 `sb-…-auth-token`) | 절차 E 3번의 가릴 목록에 있으나 시험이 없던 것 |
+| 2026-12-12 | service_role의 `qz_` 테이블 권한 | DESIGN 5.2절, PLAN 작업 2: 다루지 않음 | SELECT, INSERT, UPDATE, DELETE를 줌 | 사례 3. 주지 않으면 시험 준비 스크립트가 테이블을 읽거나 쓰지 못함. 앱 실행에는 secret 키를 쓰지 않음 |
+| 2026-12-12 | 함수 기본 권한 회수의 범위 | PLAN 작업 2 3단계: `ALTER DEFAULT PRIVILEGES` | 스키마를 지정하지 않은 `for role postgres`로 함. 그래서 이 Supabase 프로젝트 전체(장보기 앱 포함)에서 이후 postgres가 만드는 함수는 PUBLIC 실행 권한이 없음 | 사례 3. 스키마를 지정하면 효과가 없음. 지금 장보기 앱에는 함수가 없어 영향 없음 |
+| 2026-12-12 | `qz_private` 보조 함수의 실행 권한 | DESIGN 5.2절: `qz_private` 스키마 권한을 anon, authenticated에서 회수 | 스키마 권한은 회수하고, 보조 함수 2개의 실행 권한만 authenticated에 줌 | 정책은 요청한 사람의 권한으로 보조 함수를 부름. 실행 권한을 빼면 42501로 실패함을 확인함(`tests/evidence/20261212-0018-rls.md` 끝). 스키마는 PostgREST에 노출하지 않음 |
+| 2026-12-12 | 작업 2의 시험 | PLAN 작업 2 1단계의 시험 17개 | 실제 행에서 읽기 정책을 보는 시험 7개를 더하고, 직접 쓰기 시험은 권한 거부 코드(42501)까지 봄 | PLAN 시험은 테이블이 비어 있어도 통과해 보조 함수를 쓰는 정책이 평가되지 않음. `score` 직접 수정은 권한이 열려 있어도 제약에 걸려 실패하므로 결과만 봐서는 권한을 증명하지 못함 |
+| 2026-12-12 | 테이블 제약 | DESIGN 5.1절 | 더함: `display_name`에 앞뒤 공백과 `@` 금지, 응시의 `submitted_at`, `score`, `is_late`가 함께 NULL이거나 함께 값이 있음, `submitted_at >= started_at`, `qz_attempt_items`의 `choice_order`가 1~4의 순열, `(attempt_id, question_id)` UNIQUE, `position` 1~20 | DESIGN 5.3절 함수 규칙을 테이블에서도 한 번 더 막음 |
