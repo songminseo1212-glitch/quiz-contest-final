@@ -59,6 +59,27 @@
   - `alter default privileges in schema public revoke execute on functions from public` 뒤에 만든 함수도 권한이 NULL이다. 스키마를 지정하면 효과가 없다. 스키마를 지정하지 않은 `alter default privileges for role postgres revoke execute on functions from public` 뒤에는 `{postgres=X/postgres}`이고 anon, authenticated 모두 실행할 수 없다.
 - 다. 고친 것: 위 확인을 커밋(15ebca7)한 뒤 `db/migrations/001_tables.sql`(a68e6fc)을 썼다. `qz_` 테이블 7개에 service_role의 SELECT, INSERT, UPDATE, DELETE를 주고, 함수 기본 권한 회수는 스키마를 지정하지 않은 `alter default privileges for role postgres revoke execute on functions from public`으로 했다. 적용 뒤 MCP 조회에서 7개 테이블의 권한이 `service_role=arwdDxtm`, 전역 기본 권한이 `{postgres=X/postgres}`이고, `node tests/db/setup-test-users.mjs`(admin으로 `qz_profiles`를 읽고 넣음)와 rls 시험 24개가 통과했다(원문 `tests/evidence/20261212-0018-rls.md`). DESIGN 5.2절 글은 고치지 않고 이 사례로 남긴다.
 
+### 사례 4. 가리기 스크립트가 Authorization 헤더 뒤의 닫는 따옴표까지 지움
+
+- 가. 클로드가 틀리게 만든 판이 든 커밋: **635bfb1**(`feat: build-sha 자르기(shortSha)와 증거 가리기(redact) 추가 (작업 1)`). `tests/redact.mjs` 11줄의 규칙 `/(Authorization:\s*Bearer\s+)\S+/gi`는 공백이 아닌 글자를 모두 값으로 보아, `-H "Authorization: Bearer <토큰>"`처럼 따옴표로 싼 헤더에서 닫는 따옴표까지 `[가림]`으로 바꾼다. DESIGN(커밋 4fc72a9) 10장은 「값만 `[가림]`으로 바꾸고 이름은 남긴다. 명령, 상태 코드, 나머지 응답은 고치지 않는다」고 정했다.
+- 나. 실제:
+  - 세션 「DB 테이블, 권한, RLS 구현」에서 REST 직접 요청 원문을 처음 저장할 때(00:48 무렵) 명령 줄이 `-H "Authorization: Bearer [가림]`으로 끝나 닫는 따옴표가 없어졌고, 함께 저장한 스크립트 본문도 실제 파일과 달라졌다. 클로드가 저장한 파일을 읽다가 찾았다. 그 파일은 커밋하지 않고 지웠으며, 내용은 그 세션의 도구 출력에만 있다. 헤더 이름을 변수 `$AUTH`로 빼서 다시 저장한 것이 `tests/evidence/20261212-0048-rest-direct.md`이다.
+  - 고치기 전 판에서 다시 재현함(원문 `tests/evidence/20261212-0058-redact-quote-before.md`): 입력 `curl -H "Authorization: Bearer $TOKEN" "$URL"`의 따옴표는 4개인데, 가리기를 거친 출력은 `od -c`에서 `[가림]` 바로 뒤에 `"`가 없고 따옴표 수가 `3`이다.
+  - 토큰이 새지는 않았다. 문제는 가린 원문이 실행한 명령과 달라지는 것이다.
+- 다. 고친 것: (고친 뒤 채움)
+
+### 사례 5. 호출 바로 앞에 쓴 문장을 「그대로」 알려 준다고 했으나 화면과 다름
+
+- 가. 클로드가 한 보고: 세션 「DB 테이블, 권한, RLS 구현」에서 사용자가 3.3절 4번 캡처 위치를 묻자(2026-12-12 00:19 뒤, 00:47 전), 클로드가 Supabase MCP 호출 앞에 「네가 쓴 문장을 그대로」 알려 달라는 요청에 문장 4개를 인용했다. 그 가운데 2개는 다음과 같다.
+  - 「현재 DB에는 `qz_` 테이블과 `qz_private` 스키마가 없고, 시험 계정도 없습니다. 그런데 기본 권한(pg_default_acl)이 DESIGN 5.2절 설명과 달라 보여서, 아무것도 남기지 않는 시험(예외를 일으켜 전부 되돌림)으로 실제 동작을 확인하겠습니다.」
+  - 「모두 통과했습니다(rls 24개, 전체 41개). EVIDENCE에 적기 전에 하나 더 확인합니다. …」
+- 나. 실제: 사용자가 찍은 캡처의 화면 문장은 이와 다르다.
+  - `20261212-0012-사례3-기본권한-확인-1.png`: 「현재 DB에는 `qz_` 테이블과 `qz_private` 스키마, 시험 계정이 없어서, 기본 권한(pg_default_acl)이 DESIGN 5.2절과 다르게 보이는지 예외로 전부 되돌리는 시험으로 확인하겠습니다.」
+  - `20261212-0019-보조함수-실행권한-확인-1.png`: 「모든 테스트가 통과했습니다(RLS 24개, 전체 41개). 다음으로 SQL 주석의 「authenticated에 실행 권한 필요」라는 주장을 실행 권한을 빼고 실제로 실패하는지 확인해 보겠습니다.」
+  - 나머지 2개(「PLAN 4단계대로 적용 전에 커밋하고, Supabase MCP로 적용합니다.」, 「Ssuccessfully 적용했습니다. …」)는 `20261212-0015-필수-MCP-설정변경-apply_migration.png`의 화면과 같다.
+  - 클로드는 자기 기록의 문장을 인용했고 화면을 확인하지 않았다. 화면 문장이 왜 다른지는 확인하지 않음.
+- 다. 고친 것: 고칠 코드나 문서는 없다. 앞으로 화면 위치를 알려 줄 때는 문장 대신 호출 이름과 입력 첫 줄(예: `apply_migration` `qz_001_tables`)을 함께 알린다.
+
 ## 계획과 다르게 한 것
 
 | 날짜 | 무엇 | 계획 | 실제 | 까닭 |
