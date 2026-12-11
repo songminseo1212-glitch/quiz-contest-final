@@ -11,6 +11,7 @@
 | Q1 | 작업 3 6단계 | `node scripts/seed-accounts.mjs`를 직접 실행해 채점용 계정 5개를 만들어 주세요. 출력에 비밀번호는 나오지 않습니다. | PLAN이 사용자가 실행하도록 정함. 비밀번호는 `.env.local`의 `GRADER_PW_*`에서 읽음 |
 | Q2 | 작업 3 7단계 | 맞는 비밀번호로 로그인, 로그인 상태(표시 이름, `logout`), 로그아웃, 무역할 계정(`qz-test-norole@example.test`)의 역할 고르기를 브라우저에서 확인해 주시거나, 클로드가 확인할 방법을 정해 주세요. | 시험 계정 비밀번호는 `.env.local`에만 있고 클로드는 그 파일을 열지 않음. 그래서 클로드는 비밀번호 없이 되는 것만 확인함(`tests/evidence/20261212-0102-login-local.md`) |
 | Q3 | 작업 3 8단계 | 배포 앱에서 채점용 계정 1개로 로그인되는지 확인해야 합니다. Q1 뒤에 가능합니다. | PLAN 작업 3 8단계 |
+| Q4 | 작업 3 | 저장소 맨 위에 `AGENTS.md`가 생겼습니다. 커밋할까요, `.gitignore`에 넣을까요? 지금은 커밋하지도 지우지도 않았습니다. | 클로드가 `npm run dev`를 띄운 01:01에 `next dev`가 만듦(`node_modules/next/dist/server/lib/generate-agent-files.js`). 지워도 다시 만든다고 파일에 적혀 있음. 마감 전 `git status`가 깨끗해야 함(PRD 15.3절) |
 
 ## 클로드가 정한 것
 
