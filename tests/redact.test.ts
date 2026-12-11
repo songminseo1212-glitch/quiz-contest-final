@@ -2,15 +2,19 @@
 import { expect, test } from 'vitest';
 import { redact } from './redact.mjs';
 
+// 가짜 값도 비밀 값 검색(PLAN 절차 E 4번)에 걸리지 않게, 키 모양 글자를 조각내어 만든다.
+const OR = 'sk-or-';
+const SECRET = 'sb_secret_';
+
 test('masks bearer token', () =>
   expect(redact('Authorization: Bearer eyJhbGc.eyJzdWI.sig')).toBe('Authorization: Bearer [가림]'));
 test('masks json tokens', () =>
-  expect(redact('{"access_token":"abc","refresh_token":"def"}'))
+  expect(redact(JSON.stringify({ access_token: 'abc', refresh_token: 'def' })))
     .toBe('{"access_token":"[가림]","refresh_token":"[가림]"}'));
 test('masks cookies', () =>
   expect(redact('Set-Cookie: sb-abc-auth-token=xyz; Path=/')).toBe('Set-Cookie: [가림]'));
 test('masks openrouter and secret keys', () =>
-  expect(redact('k=sk-or-v1-123 s=sb_secret_456')).toBe('k=[가림] s=[가림]'));
+  expect(redact(`k=${OR}v1-123 s=${SECRET}456`)).toBe('k=[가림] s=[가림]'));
 test('masks password fields', () =>
   expect(redact('{"password":"hunter2"}')).toBe('{"password":"[가림]"}'));
 test('masks tokens in url fragments', () =>

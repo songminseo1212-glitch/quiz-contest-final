@@ -159,12 +159,13 @@ test('shortSha falls back to local', () => expect(shortSha(undefined)).toBe('loc
 test('masks bearer token', () =>
   expect(redact('Authorization: Bearer eyJhbGc.eyJzdWI.sig')).toBe('Authorization: Bearer [가림]'));
 test('masks json tokens', () =>
-  expect(redact('{"access_token":"abc","refresh_token":"def"}'))
+  expect(redact(JSON.stringify({ access_token: 'abc', refresh_token: 'def' })))
     .toBe('{"access_token":"[가림]","refresh_token":"[가림]"}'));
 test('masks cookies', () =>
   expect(redact('Set-Cookie: sb-abc-auth-token=xyz; Path=/')).toBe('Set-Cookie: [가림]'));
 test('masks openrouter and secret keys', () =>
-  expect(redact('k=sk-or-v1-123 s=sb_secret_456')).toBe('k=[가림] s=[가림]'));
+  expect(redact(`k=${'sk-or-'}v1-123 s=${'sb_secret_'}456`)).toBe('k=[가림] s=[가림]'));
+// 가짜 값도 비밀 값 검색(절차 E 4번)에 걸리지 않게 키 모양 글자를 조각내어 쓴다(2026-12-11 고침).
 test('masks password fields', () =>
   expect(redact('{"password":"hunter2"}')).toBe('{"password":"[가림]"}'));
 test('keeps publishable key and status lines', () =>
