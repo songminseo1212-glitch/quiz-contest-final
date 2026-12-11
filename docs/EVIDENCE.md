@@ -13,6 +13,8 @@
 | 2026-12-12 00:12 | 46b2553(확인한 판) | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0012-default-privileges-probe.md` | `20261212-0012-사례3-기본권한-확인-1.png`, `20261212-0012-사례3-기본권한-확인-2.png` | 사례 3: 작업 2 전에 Supabase MCP로 기본 권한을 확인함. 새 테이블에 anon, authenticated, service_role 모두 SELECT 등이 없고, `IN SCHEMA` 기본 권한 회수는 함수의 PUBLIC 실행 권한에 효과가 없음 |
 | 2026-12-12 00:14 | 5dfe3ad | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0014-rls-before.md` | 없음 | 작업 2 2단계: 테이블이 없을 때 `tests/db/rls.test.ts` 17개 중 11개 실패 |
 | 2026-12-12 00:18 | a048831 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0018-rls.md` | `20261212-0015-필수-MCP-설정변경-apply_migration.png`, `20261212-0016-필수-MCP-RLS-권한확인-1.png`, `20261212-0016-필수-MCP-RLS-권한확인-2.png`, `20261212-0019-보조함수-실행권한-확인-1.png`, `20261212-0019-보조함수-실행권한-확인-2.png` | 작업 2: `001_tables.sql` 적용 뒤 Supabase MCP로 7개 테이블 RLS 켜짐, 권한, 정책, 보조 함수 권한 조회. 시험 계정 6개, rls 시험 24개 통과, 전체 41개 통과. 보조 함수 실행 권한을 빼면 정책이 42501로 실패함(되돌림) |
+| 2026-12-12 00:54 | cececaf | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0054-redact-quote-before.md` | 없음 | 사례 4 고치기 전: Authorization 헤더 값을 가리면 닫는 따옴표가 사라짐(따옴표 4개 → 3개) |
+| 2026-12-12 00:55 | 2d6bded | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0055-redact-quote-after.md` | 없음 | 사례 4 고친 뒤: 따옴표 4개 그대로, redact와 증거 시험 26개 통과 |
 | 2026-12-12 00:48 | e619950 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0048-rest-direct.md` | 없음 | REST 직접 요청(고치지 않음): 외부인은 `qz_questions`, `qz_profiles` 모두 401과 42501. 시험응시자A는 `qz_questions` 200 `[]`(그때 0행이라 행 숨김은 이 요청으로 확인하지 않음), `qz_profiles` 200, 본인 행 1개만(이때 5행) |
 
 ## 보고서 3.3절 4번 필수 대화 화면
@@ -64,9 +66,9 @@
 - 가. 클로드가 틀리게 만든 판이 든 커밋: **635bfb1**(`feat: build-sha 자르기(shortSha)와 증거 가리기(redact) 추가 (작업 1)`). `tests/redact.mjs` 11줄의 규칙 `/(Authorization:\s*Bearer\s+)\S+/gi`는 공백이 아닌 글자를 모두 값으로 보아, `-H "Authorization: Bearer <토큰>"`처럼 따옴표로 싼 헤더에서 닫는 따옴표까지 `[가림]`으로 바꾼다. DESIGN(커밋 4fc72a9) 10장은 「값만 `[가림]`으로 바꾸고 이름은 남긴다. 명령, 상태 코드, 나머지 응답은 고치지 않는다」고 정했다.
 - 나. 실제:
   - 세션 「DB 테이블, 권한, RLS 구현」에서 REST 직접 요청 원문을 처음 저장할 때(00:48 무렵) 명령 줄이 `-H "Authorization: Bearer [가림]`으로 끝나 닫는 따옴표가 없어졌고, 함께 저장한 스크립트 본문도 실제 파일과 달라졌다. 클로드가 저장한 파일을 읽다가 찾았다. 그 파일은 커밋하지 않고 지웠으며, 내용은 그 세션의 도구 출력에만 있다. 헤더 이름을 변수 `$AUTH`로 빼서 다시 저장한 것이 `tests/evidence/20261212-0048-rest-direct.md`이다.
-  - 고치기 전 판에서 다시 재현함(원문 `tests/evidence/20261212-0058-redact-quote-before.md`): 입력 `curl -H "Authorization: Bearer $TOKEN" "$URL"`의 따옴표는 4개인데, 가리기를 거친 출력은 `od -c`에서 `[가림]` 바로 뒤에 `"`가 없고 따옴표 수가 `3`이다.
+  - 고치기 전 판에서 다시 재현함(원문 `tests/evidence/20261212-0054-redact-quote-before.md`, 판 cececaf): 입력 `curl -H "Authorization: Bearer $TOKEN" "$URL"`의 따옴표는 4개인데, 가리기를 거친 출력은 `od -c`에서 `[가림]` 바로 뒤에 `"`가 없고 따옴표 수가 `3`이다.
   - 토큰이 새지는 않았다. 문제는 가린 원문이 실행한 명령과 달라지는 것이다.
-- 다. 고친 것: (고친 뒤 채움)
+- 다. 고친 것: 고치기 전 상태를 925395c로 커밋한 뒤, 따옴표를 지키는 시험 4개(큰따옴표, 작은따옴표, 그리고 규칙마다 따옴표 수가 그대로인지 보는 시험 6개 가운데 Authorization 2개)가 실패함을 보고, 규칙의 값 부분을 `\S+`에서 `[^\s"'`]+`로 바꿨다(2d6bded). 같은 명령을 다시 실행하니 `[가림]` 뒤에 `"`가 남고 따옴표 수가 `4`이며, redact와 증거 시험 26개가 통과했다(원문 `tests/evidence/20261212-0055-redact-quote-after.md`). 이미 커밋한 증거 원문은 모두 가리기를 한 번 더 거쳐도 바뀌지 않는다(`tests/evidence.test.ts` 통과).
 
 ### 사례 5. 호출 바로 앞에 쓴 문장을 「그대로」 알려 준다고 했으나 화면과 다름
 
