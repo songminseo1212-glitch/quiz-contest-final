@@ -3,3 +3,14 @@ node_modules
 .next
 .env
 .env*.local
+
+# create-next-app 기본값에서 가져옴
+/out/
+/build
+/coverage
+.DS_Store
+*.pem
+npm-debug.log*
+.vercel
+*.tsbuildinfo
+next-env.d.ts
