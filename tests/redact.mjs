@@ -8,7 +8,8 @@ const MASK = '[가림]';
 const rules = [
   // Cookie, Set-Cookie 헤더는 줄 끝까지
   [/^(\s*(?:Set-)?Cookie:\s*).*$/gim, `$1${MASK}`],
-  [/(Authorization:\s*Bearer\s+)\S+/gi, `$1${MASK}`],
+  // 값 뒤의 따옴표는 남긴다(사례 4)
+  [/(Authorization:\s*Bearer\s+)[^\s"'`]+/gi, `$1${MASK}`],
   [/("(?:access_token|refresh_token|password)"\s*:\s*")(?:[^"\\]|\\.)*(")/g, `$1${MASK}$2`],
   [/((?:access_token|refresh_token)=)[^&\s"']+/g, `$1${MASK}`],
   [/(sb-[A-Za-z0-9-]+-auth-token(?:\.\d+)?=)[^;\s"']+/g, `$1${MASK}`],
