@@ -45,3 +45,12 @@ test('anon cannot execute qz_choose_role', async () => {
   expect(error).not.toBeNull();
   expect(error!.code).toBe('42501');
 });
+
+test('concurrent choices leave exactly one profile (PRD F2-6)', async () => {
+  await clearNorole();
+  const r = await Promise.all([choose('시험동시1', 'player'), choose('시험동시2', 'setter')]);
+  expect(r.filter((x) => !x.error)).toHaveLength(1);
+  expect(r.filter((x) => x.error?.message.includes('QZ_BLOCKED'))).toHaveLength(1);
+  const { data } = await admin().from('qz_profiles').select('display_name').eq('user_id', await userId('norole'));
+  expect(data).toHaveLength(1);
+});
