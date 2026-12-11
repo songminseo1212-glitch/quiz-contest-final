@@ -10,6 +10,7 @@
 | 2026-12-11 19:51 | 22e7589(고치기 전), 78c4d38(중간) | 구현 시작 - 작업 0 준비 | `tests/evidence/20261211-1948-deploy-footer.md`(뒤쪽 세 덩어리) | 없음 | 절차 F 사례: 클로드가 쓴 PLAN의 비밀 값 검색(절차 E 4번)이 「출력이 없어야 함」인데, PLAN 작업 1의 redact 시험 가짜 값과 DESIGN 289줄 설명 글에 걸림. 패턴을 실제 키 모양으로 좁힌 뒤 저장소와 기록 전체 0건 |
 | 2026-12-11 23:58 | e605e5b(고치기 전), 22e7589(가리기 없이 넣은 커밋) | 구현 시작 - 작업 0 준비 | `tests/evidence/20261211-2358-redact-skip-before.md` | 없음 | 절차 F 사례 2: 증거 파일 25~28줄이 가리기 스크립트를 거치지 않았음 |
 | 2026-12-12 00:00 | aca0e3e(고치기 전), 고친 커밋은 이 줄을 더한 커밋 | 구현 시작 - 작업 0 준비 | `tests/evidence/20261212-0000-redact-skip-after.md` | 없음 | 사례 2 고친 뒤: 증거 파일을 가리기 스크립트로 다시 저장, `tests/evidence.test.ts` 포함 시험 14개 통과, 비밀 값 검색 0건 |
+| 2026-12-12 00:12 | 46b2553(확인한 판) | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0012-default-privileges-probe.md` | 없음 | 사례 3: 작업 2 전에 Supabase MCP로 기본 권한을 확인함. 새 테이블에 anon, authenticated, service_role 모두 SELECT 등이 없고, `IN SCHEMA` 기본 권한 회수는 함수의 PUBLIC 실행 권한에 효과가 없음 |
 
 ## 클로드의 결과가 실제와 다른 사례
 
@@ -30,6 +31,15 @@
   - 같은 파일 51줄은 클로드가 쓴 설명 글인데, 가리기 스크립트가 글 속 `sk-or-v1-`까지 [가림]으로 바꿔 「패턴 글자 `[가림]`를 [가림]으로」가 되었다. 설명이 뜻을 잃었다(`grep -n` 결과 51줄). 이 줄은 8e812c6에서 들어갔다.
 - 다. 고친 것: 고치기 전 상태를 aca0e3e로 커밋한 뒤, 같은 실수를 잡는 시험 `tests/evidence.test.ts`를 먼저 썼다. 이 시험은 `tests/evidence/`의 모든 원문이 가리기를 한 번 더 거쳐도 바뀌지 않아야 통과한다. 고치기 전에는 그 증거 파일에서 실패했다. 증거 파일 전체를 가리기 스크립트로 다시 저장했고, 바뀐 줄은 시험용 가짜 값이 든 4줄뿐이었다(덧붙인 안내 때문에 27~30줄로 밀림). 그 덩어리 위에는 처음에 가리기와 `git log -1 --oneline` 없이 붙였다는 것과 그때의 판(9a60c41에 커밋하지 않은 변경을 더한 작업 트리)을 적었다. 51줄 설명 글은 가려질 글자를 빼고 다시 썼다. 고친 뒤 `npx vitest run` 3개 파일 14개 시험 통과, 같은 diff 출력 없음(exit=0), 비밀 값 검색 0건(원문 `tests/evidence/20261212-0000-redact-skip-after.md`).
   - 덧붙임: 덧붙인 안내를 처음 쓸 때 클로드가 그때의 판을 「9f6620e」로 잘못 적었다. 커밋 전에 `git reflog`로 확인해 9a60c41로 고쳤다.
+
+### 사례 3. 설계와 계획이 말한 Supabase 기본 권한이 실제와 다름
+
+- 가. 클로드가 쓴 것: DESIGN(커밋 4fc72a9) 5.2절은 「Supabase는 새 테이블에 anon과 authenticated 권한을 기본으로 주고, 새 함수에는 PUBLIC 실행 권한을 기본으로 준다」고 적고, 그래서 anon과 authenticated에서 회수하기만 하면 된다고 했다. PLAN(커밋 5f6e4ba) 작업 2는 시험 도우미 `admin()`(secret 키, 곧 service_role)으로 `qz_profiles`를 읽고, 3단계에서 「`ALTER DEFAULT PRIVILEGES`로 이후 함수의 PUBLIC 실행 권한 회수」를 하라고 했다. 두 문서 모두 service_role의 테이블 권한은 다루지 않았다.
+- 나. 실제(작업 2를 적용하기 전에 Supabase MCP로 확인, 만든 것은 모두 되돌림, 원문 `tests/evidence/20261212-0012-default-privileges-probe.md`):
+  - 새 테이블의 권한은 `{postgres=arwdDxtm/postgres,anon=Dxtm/postgres,authenticated=Dxtm/postgres,service_role=Dxtm/postgres}`이다. anon과 authenticated는 SELECT, INSERT, UPDATE, DELETE를 기본으로 받지 않는다(TRUNCATE, REFERENCES, TRIGGER, MAINTAIN만 받음). service_role도 같아서, GRANT하지 않으면 `admin()`이 `qz_` 테이블을 읽거나 쓰지 못한다.
+  - 새 함수의 권한은 NULL(PUBLIC 실행 가능)이다. 이것은 DESIGN이 맞다.
+  - `alter default privileges in schema public revoke execute on functions from public` 뒤에 만든 함수도 권한이 NULL이다. 스키마를 지정하면 효과가 없다. 스키마를 지정하지 않은 `alter default privileges for role postgres revoke execute on functions from public` 뒤에는 `{postgres=X/postgres}`이고 anon, authenticated 모두 실행할 수 없다.
+- 다. 고친 것: (작업 2 적용 뒤 채움)
 
 ## 계획과 다르게 한 것
 
