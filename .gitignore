@@ -17,3 +17,6 @@ next-env.d.ts
 
 # Playwright MCP 작업 폴더
 .playwright-mcp/
+
+# next dev가 만드는 에이전트 안내 파일(docs/QUESTIONS.md Q4)
+AGENTS.md

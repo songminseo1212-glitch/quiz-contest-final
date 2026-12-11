@@ -13,6 +13,15 @@
 | Q3 | 작업 3 8단계 | 배포 앱에서 채점용 계정 1개로 로그인되는지 확인해야 합니다. Q1 뒤에 가능합니다. | PLAN 작업 3 8단계 |
 | Q4 | 작업 3 | 저장소 맨 위에 `AGENTS.md`가 생겼습니다. 커밋할까요, `.gitignore`에 넣을까요? 지금은 커밋하지도 지우지도 않았습니다. | 클로드가 `npm run dev`를 띄운 01:01에 `next dev`가 만듦(`node_modules/next/dist/server/lib/generate-agent-files.js`). 지워도 다시 만든다고 파일에 적혀 있음. 마감 전 `git status`가 깨끗해야 함(PRD 15.3절) |
 
+## 받은 답 (2026-12-12 01:15 무렵)
+
+| 번호 | 답 | 그 뒤 클로드가 한 것 |
+|---|---|---|
+| Q1 | 사용자가 `node scripts/seed-accounts.mjs`를 실행해 계정 5개와 프로필이 만들어짐 | Supabase MCP로 5개 모두 확인됨, 표시 이름과 역할이 공고 표와 같음을 조회함(`tests/evidence/20261212-0115-grader-accounts.md`) |
+| Q2, Q3 | 사용자가 배포 앱에서 채점용 계정 5개 모두 로그인과 로그아웃을 확인함 | 없음. 클로드는 확인하지 않음. 무역할 계정의 역할 고르기 화면은 아직 아무도 확인하지 않음 |
+| Q4 | `AGENTS.md`를 `.gitignore`에 넣음 | `.gitignore`에 더함(`git check-ignore -v AGENTS.md` → `.gitignore:22:AGENTS.md`) |
+| D1~D6 | 그대로 둠 | 없음 |
+
 ## 클로드가 정한 것
 
 | 번호 | 작업 | 정한 것 | 근거 |
