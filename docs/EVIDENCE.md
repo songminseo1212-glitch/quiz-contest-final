@@ -13,6 +13,7 @@
 | 2026-12-12 00:12 | 46b2553(확인한 판) | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0012-default-privileges-probe.md` | 없음 | 사례 3: 작업 2 전에 Supabase MCP로 기본 권한을 확인함. 새 테이블에 anon, authenticated, service_role 모두 SELECT 등이 없고, `IN SCHEMA` 기본 권한 회수는 함수의 PUBLIC 실행 권한에 효과가 없음 |
 | 2026-12-12 00:14 | 5dfe3ad | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0014-rls-before.md` | 없음 | 작업 2 2단계: 테이블이 없을 때 `tests/db/rls.test.ts` 17개 중 11개 실패 |
 | 2026-12-12 00:18 | a048831 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0018-rls.md` | 없음 | 작업 2: `001_tables.sql` 적용 뒤 Supabase MCP로 7개 테이블 RLS 켜짐, 권한, 정책, 보조 함수 권한 조회. 시험 계정 6개, rls 시험 24개 통과, 전체 41개 통과. 보조 함수 실행 권한을 빼면 정책이 42501로 실패함(되돌림) |
+| 2026-12-12 00:48 | e619950 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0048-rest-direct.md` | 없음 | REST 직접 요청(고치지 않음): 외부인은 `qz_questions`, `qz_profiles` 모두 401과 42501. 시험응시자A는 `qz_questions` 200 `[]`(그때 0행이라 행 숨김은 이 요청으로 확인하지 않음), `qz_profiles` 200, 본인 행 1개만(이때 5행) |
 
 ## 클로드의 결과가 실제와 다른 사례
 
