@@ -18,6 +18,7 @@
 | 2026-12-12 00:55 | 2d6bded | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0055-redact-quote-after.md` | 없음 | 사례 4 고친 뒤: 따옴표 4개 그대로, redact와 증거 시험 26개 통과 |
 | 2026-12-12 00:57 | d33f543 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0057-profiles-before.md` | 없음 | 작업 3 2단계: `qz_choose_role`과 `lib/result.ts`가 없을 때 시험 4개 실패, result 시험 파일은 불러오기 실패 |
 | 2026-12-12 00:58 | 3b3fb85 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0058-profiles.md` | 없음 | 작업 3: `002_profiles.sql` 적용 뒤 `qz_choose_role`은 SECURITY DEFINER, anon 실행 불가, authenticated 실행 가능. 시험 8개 통과(역할 한 번만, 잘못된 역할과 이름 막힘, 동시 요청은 1개만 남음) |
+| 2026-12-12 01:02 | f6486c5 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0102-login-local.md` | `20261212-0103-login-local.png` | 작업 3 로컬(Playwright MCP): 로그아웃 첫 화면의 로그인 표지 4개와 `result`, 틀린 비밀번호의 「막힘」, `login-github`가 github.com 로그인으로 이어짐, 로그인 없이 `/onboarding`은 `/login`으로, 코드 없는 콜백은 「막힘」. 맞는 비밀번호 로그인, `logout`, 역할 고르기 화면은 확인하지 않음 |
 
 ## 보고서 3.3절 4번 필수 대화 화면
 
@@ -96,4 +97,8 @@
 | 2026-12-12 | 함수 기본 권한 회수의 범위 | PLAN 작업 2 3단계: `ALTER DEFAULT PRIVILEGES` | 스키마를 지정하지 않은 `for role postgres`로 함. 그래서 이 Supabase 프로젝트 전체(장보기 앱 포함)에서 이후 postgres가 만드는 함수는 PUBLIC 실행 권한이 없음 | 사례 3. 스키마를 지정하면 효과가 없음. 지금 장보기 앱에는 함수가 없어 영향 없음 |
 | 2026-12-12 | `qz_private` 보조 함수의 실행 권한 | DESIGN 5.2절: `qz_private` 스키마 권한을 anon, authenticated에서 회수 | 스키마 권한은 회수하고, 보조 함수 2개의 실행 권한만 authenticated에 줌 | 정책은 요청한 사람의 권한으로 보조 함수를 부름. 실행 권한을 빼면 42501로 실패함을 확인함(`tests/evidence/20261212-0018-rls.md` 끝, 캡처 `20261212-0019-보조함수-실행권한-확인-1.png`, `-2.png`). 스키마는 PostgREST에 노출하지 않음 |
 | 2026-12-12 | 작업 2의 시험 | PLAN 작업 2 1단계의 시험 17개 | 실제 행에서 읽기 정책을 보는 시험 7개를 더하고, 직접 쓰기 시험은 권한 거부 코드(42501)까지 봄 | PLAN 시험은 테이블이 비어 있어도 통과해 보조 함수를 쓰는 정책이 평가되지 않음. `score` 직접 수정은 권한이 열려 있어도 제약에 걸려 실패하므로 결과만 봐서는 권한을 증명하지 못함 |
+| 2026-12-12 | 작업 3 파일 | PLAN 작업 3: `lib/supabase/browser.ts`를 만듦 | 만들지 않음. 대신 `components/RoleForm.tsx`, `lib/redirect.ts`, `tests/unit/redirect.test.ts`, `.claude/launch.json`을 만듦 | 깃허브 로그인 시작도 Server Action(`loginWithGithub`)이 하므로 브라우저 Supabase 클라이언트가 필요 없음(DESIGN 4장은 브라우저에서 쓰는 Supabase 기능을 깃허브 로그인 시작뿐으로 둠). 역할 고르기 양식은 결과를 보이려고 클라이언트 컴포넌트로 나눔. 돌아갈 주소 검사를 시험하려고 함수로 뺌. launch.json은 로컬 개발 서버 실행용 |
+| 2026-12-12 | 작업 3 시험 | PLAN 작업 3 1단계 | 역할 고르기 동시 요청 시험, 역할이 있는 응시자가 다시 고르기 시험, `safeNext` 시험을 더하고, 막힘 시험은 까닭 글까지 봄 | PRD F2-6(동시 요청)과 H24(돌아갈 주소)에 시험이 없었음. 막힘 시험을 고르기 시험보다 먼저 두지 않으면 「이미 골랐음」으로 막혀 뜻 없이 통과함 |
+| 2026-12-12 | 역할 없는 로그인 사용자 | PLAN 작업 3 5단계: 쓰기 화면에 오면 `/onboarding`으로 보냄 | 이메일 로그인과 깃허브 콜백 뒤에 `/onboarding`으로 보내고, 첫 화면에는 「역할 고르기」 링크를 둠. 쓰기 화면 보내기는 작업 4, 5에서 그 화면을 만들 때 넣음 | 작업 3에는 쓰기 화면이 없음. DESIGN 12장대로 목록과 순위표는 외부인처럼 봄 |
+| 2026-12-12 | 깃허브 로그인 실패 | DESIGN, PLAN에 없음 | `/login?error=github`로 보내고 `result`에 「막힘: 깃허브 로그인을 마치지 못했습니다. 다시 시도해 주세요.」 | 콜백에서 코드가 없거나 교환이 실패한 경우에 빈 화면을 보이지 않으려고(PRD F1-4) |
 | 2026-12-12 | 테이블 제약 | DESIGN 5.1절 | 더함: `display_name`에 앞뒤 공백과 `@` 금지, 응시의 `submitted_at`, `score`, `is_late`가 함께 NULL이거나 함께 값이 있음, `submitted_at >= started_at`, `qz_attempt_items`의 `choice_order`가 1~4의 순열, `(attempt_id, question_id)` UNIQUE, `position` 1~20 | DESIGN 5.3절 함수 규칙을 테이블에서도 한 번 더 막음 |
