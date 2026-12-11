@@ -1,0 +1,5 @@
+# 2026-12-11 18:09 KST
+node_modules
+.next
+.env
+.env*.local
