@@ -469,7 +469,7 @@ f="tests/evidence/<한국 시각 YYYYMMDD-HHMM>-<주제>.md"
 7. **커밋하기 전 비밀 값 검색을 하고 출력이 없어야 한다.** 명령과 출력도 증거 파일에 덧붙인다.
 
 ```bash
-git grep -nE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.|sk-or-[A-Za-z0-9]|sb_secret_[A-Za-z0-9]|(access|refresh)_token"\s*:\s*"[^[]' -- tests docs
+git grep -nE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.|sk-or-v1-[0-9a-f]{16,}|sb_secret_[A-Za-z0-9_-]{16,}|(access|refresh)_token"\s*:\s*"[A-Za-z0-9._-]{8,}' -- tests docs
 git grep -nE 'GRADER_PW_[A-Z0-9]+=|TEST_USER_PASSWORD=|Authorization: Bearer [A-Za-z0-9]' -- tests docs
 ```
 

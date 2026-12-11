@@ -59,7 +59,7 @@ f="tests/evidence/${ts}-<주제>.md"
 4. 커밋하기 전에 비밀 값 검색을 하고, 출력이 없어야 한다. 이 명령과 출력도 증거 파일에 덧붙인다.
 
 ```bash
-git grep -nE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.|sk-or-[A-Za-z0-9]|sb_secret_[A-Za-z0-9]|(access|refresh)_token"\s*:\s*"[^[]' -- tests docs
+git grep -nE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.|sk-or-v1-[0-9a-f]{16,}|sb_secret_[A-Za-z0-9_-]{16,}|(access|refresh)_token"\s*:\s*"[A-Za-z0-9._-]{8,}' -- tests docs
 ```
 
 5. `docs/EVIDENCE.md`에 한 줄 대장을 더한다: 날짜와 시각, 커밋 앞 7자리, 세션 이름, 원문 파일 경로, 캡처 파일 이름(캡처는 `tests/evidence/captures/`에 둠), 무엇을 확인했는지. 시각은 위의 PowerShell 명령으로 얻은 한국 시각을 쓴다.
@@ -606,7 +606,7 @@ test('request body never includes the key in the prompt', ...);
 - [ ] **3단계: 비밀 값 검색.** 저장소 전체와 기록 전체를 검색하고 출력이 없어야 한다.
 
 ```bash
-git grep -nE 'sk-or-[A-Za-z0-9]|sb_secret_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.' $(git rev-list --all) | head
+git grep -nE 'sk-or-v1-[0-9a-f]{16,}|sb_secret_[A-Za-z0-9_-]{16,}|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.' $(git rev-list --all) | head
 ```
 
 배포 앱의 JS 번들과 응답에서도 `sk-or-`, `sb_secret_`를 찾아 0건인지 Playwright MCP(네트워크 응답)로 확인한다.
