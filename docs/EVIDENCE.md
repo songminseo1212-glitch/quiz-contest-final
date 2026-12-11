@@ -10,10 +10,23 @@
 | 2026-12-11 19:51 | 22e7589(고치기 전), 78c4d38(중간) | 구현 시작 - 작업 0 준비 | `tests/evidence/20261211-1948-deploy-footer.md`(뒤쪽 세 덩어리) | 없음 | 절차 F 사례: 클로드가 쓴 PLAN의 비밀 값 검색(절차 E 4번)이 「출력이 없어야 함」인데, PLAN 작업 1의 redact 시험 가짜 값과 DESIGN 289줄 설명 글에 걸림. 패턴을 실제 키 모양으로 좁힌 뒤 저장소와 기록 전체 0건 |
 | 2026-12-11 23:58 | e605e5b(고치기 전), 22e7589(가리기 없이 넣은 커밋) | 구현 시작 - 작업 0 준비 | `tests/evidence/20261211-2358-redact-skip-before.md` | 없음 | 절차 F 사례 2: 증거 파일 25~28줄이 가리기 스크립트를 거치지 않았음 |
 | 2026-12-12 00:00 | aca0e3e(고치기 전), 고친 커밋은 이 줄을 더한 커밋 | 구현 시작 - 작업 0 준비 | `tests/evidence/20261212-0000-redact-skip-after.md` | `20261212-0005-사례2-클로드보고-1.png`, `20261212-0005-사례2-클로드보고-2.png` | 사례 2 고친 뒤: 증거 파일을 가리기 스크립트로 다시 저장, `tests/evidence.test.ts` 포함 시험 14개 통과, 비밀 값 검색 0건 |
-| 2026-12-12 00:12 | 46b2553(확인한 판) | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0012-default-privileges-probe.md` | 없음 | 사례 3: 작업 2 전에 Supabase MCP로 기본 권한을 확인함. 새 테이블에 anon, authenticated, service_role 모두 SELECT 등이 없고, `IN SCHEMA` 기본 권한 회수는 함수의 PUBLIC 실행 권한에 효과가 없음 |
+| 2026-12-12 00:12 | 46b2553(확인한 판) | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0012-default-privileges-probe.md` | `20261212-0012-사례3-기본권한-확인-1.png`, `20261212-0012-사례3-기본권한-확인-2.png` | 사례 3: 작업 2 전에 Supabase MCP로 기본 권한을 확인함. 새 테이블에 anon, authenticated, service_role 모두 SELECT 등이 없고, `IN SCHEMA` 기본 권한 회수는 함수의 PUBLIC 실행 권한에 효과가 없음 |
 | 2026-12-12 00:14 | 5dfe3ad | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0014-rls-before.md` | 없음 | 작업 2 2단계: 테이블이 없을 때 `tests/db/rls.test.ts` 17개 중 11개 실패 |
-| 2026-12-12 00:18 | a048831 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0018-rls.md` | 없음 | 작업 2: `001_tables.sql` 적용 뒤 Supabase MCP로 7개 테이블 RLS 켜짐, 권한, 정책, 보조 함수 권한 조회. 시험 계정 6개, rls 시험 24개 통과, 전체 41개 통과. 보조 함수 실행 권한을 빼면 정책이 42501로 실패함(되돌림) |
+| 2026-12-12 00:18 | a048831 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0018-rls.md` | `20261212-0015-필수-MCP-설정변경-apply_migration.png`, `20261212-0016-필수-MCP-RLS-권한확인-1.png`, `20261212-0016-필수-MCP-RLS-권한확인-2.png`, `20261212-0019-보조함수-실행권한-확인-1.png`, `20261212-0019-보조함수-실행권한-확인-2.png` | 작업 2: `001_tables.sql` 적용 뒤 Supabase MCP로 7개 테이블 RLS 켜짐, 권한, 정책, 보조 함수 권한 조회. 시험 계정 6개, rls 시험 24개 통과, 전체 41개 통과. 보조 함수 실행 권한을 빼면 정책이 42501로 실패함(되돌림) |
 | 2026-12-12 00:48 | e619950 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0048-rest-direct.md` | 없음 | REST 직접 요청(고치지 않음): 외부인은 `qz_questions`, `qz_profiles` 모두 401과 42501. 시험응시자A는 `qz_questions` 200 `[]`(그때 0행이라 행 숨김은 이 요청으로 확인하지 않음), `qz_profiles` 200, 본인 행 1개만(이때 5행) |
+
+## 보고서 3.3절 4번 필수 대화 화면
+
+공고 3.3절 4번은 대화 화면 3가지를 보고서에 내라고 한다. 캡처는 `tests/evidence/captures/`에 있다.
+
+| 필수 화면(공고 3.3절 4번) | 캡처 파일 | 세션 이름 | 커밋과 원문 | 보이는 것 |
+|---|---|---|---|---|
+| Playwright MCP로 배포 앱의 기능을 시험한 대화 화면 | 아직 없음 | - | - | PLAN 작업 10에서 찍음 |
+| Supabase MCP로 테이블과 그 접근 설정(RLS 정책과 테이블 권한)을 확인한 대화 화면 | `20261212-0016-필수-MCP-RLS-권한확인-1.png`, `20261212-0016-필수-MCP-RLS-권한확인-2.png` | DB 테이블, 권한, RLS 구현 | a68e6fc를 적용한 직후, 원문 `tests/evidence/20261212-0018-rls.md` | 1: 7개 테이블의 `rls_enabled`, 권한(`acl`), 정책. 2: `qz_private` 보조 함수의 SECURITY DEFINER, 실행 권한 |
+| 클로드에게 시켜 Supabase MCP로 그 접근 설정을 바꾼 대화 화면 | `20261212-0015-필수-MCP-설정변경-apply_migration.png` | DB 테이블, 권한, RLS 구현 | a68e6fc(`db/migrations/001_tables.sql`), 원문 `tests/evidence/20261212-0018-rls.md` | `apply_migration`(이름 `qz_001_tables`)의 입력 SQL 앞부분과 `{"success": true}` |
+
+- 세 캡처 모두 세션 이름은 보이고 시각은 보이지 않는다.
+- 접근 설정을 바꾼 화면은 지금 테이블과 정책을 처음 만든 `apply_migration`이다. PLAN 작업 12 3단계에서 정책을 고치면 그 화면을 이 칸에 더한다.
 
 ## 클로드의 결과가 실제와 다른 사례
 
@@ -25,8 +38,8 @@
 
 ### 사례 2. 증거 원문을 가리기 스크립트 없이 저장함
 
-- 가. 규칙과 클로드가 한 것: PLAN(커밋 5f6e4ba) 절차 E 1번은 시험 명령 앞에 `git log -1 --oneline`을 먼저 실행하고, 2번은 「출력은 반드시 가리기 스크립트를 거쳐 저장한다」고 정했다(DESIGN 10장 커밋 4fc72a9, TEST-PLAN 7장 3번 커밋 2a1422c도 같음). 클로드(세션 「구현 시작 - 작업 0 준비」)는 작업 1에서 커밋 전 비밀 값 검색 결과를 `{ …; git grep …; } >> "$f"`로 증거 파일에 바로 붙였다. `| node tests/redact.mjs`와 `git log -1 --oneline`이 둘 다 빠졌다. 그 파일 1줄에는 「비밀 값은 [가림]으로 바꿈」이라고 적혀 있어, 파일 머리의 말과 내용이 어긋났다. 클로드는 이 상태를 커밋 22e7589로 남겼다.
-  - 캡처: `tests/evidence/captures/20261212-0005-사례2-클로드보고-1.png`, `-2.png`. 세션 「구현 시작 - 작업 0 준비」에서 클로드가 사례 2를 설명한 보고이고, 세션 이름은 캡처에 보인다. 시각은 캡처에 보이지 않으며, 파일 이름의 00:05는 캡처를 저장한 시각이다. 이 보고는 고친 뒤(769cd64)의 설명이다. 가리기 없이 붙이던 당시의 대화 화면은 아니다.
+- 가. 클로드가 틀리게 만든 판이 든 커밋: **22e7589**(`chore: 고치기 전 상태 기록 (작업 1 증거, 비밀 값 검색이 시험용 가짜 값 4줄에 걸림)`). 규칙과 클로드가 한 것: PLAN(커밋 5f6e4ba) 절차 E 1번은 시험 명령 앞에 `git log -1 --oneline`을 먼저 실행하고, 2번은 「출력은 반드시 가리기 스크립트를 거쳐 저장한다」고 정했다(DESIGN 10장 커밋 4fc72a9, TEST-PLAN 7장 3번 커밋 2a1422c도 같음). 클로드(세션 「구현 시작 - 작업 0 준비」)는 작업 1에서 커밋 전 비밀 값 검색 결과를 `{ …; git grep …; } >> "$f"`로 증거 파일에 바로 붙였다. `| node tests/redact.mjs`와 `git log -1 --oneline`이 둘 다 빠졌다. 그 파일 1줄에는 「비밀 값은 [가림]으로 바꿈」이라고 적혀 있어, 파일 머리의 말과 내용이 어긋났다. 클로드는 이 상태를 커밋 22e7589로 남겼다.
+  - 참고 캡처(가.의 증거로 쓰지 않음): `tests/evidence/captures/20261212-0005-사례2-클로드보고-1.png`, `-2.png`. 세션 「구현 시작 - 작업 0 준비」에서 클로드가 사례 2를 설명한 보고이고, 세션 이름은 캡처에 보인다. 시각은 캡처에 보이지 않으며, 파일 이름의 00:05는 캡처를 저장한 시각이다. 이 보고는 고친 뒤(769cd64)의 설명이다. 가리기 없이 붙이던 당시의 대화 화면은 아니다.
 - 나. 실제(직접 확인한 명령과 출력, 원문 `tests/evidence/20261211-2358-redact-skip-before.md`, 확인한 판 e605e5b):
   - `node tests/redact.mjs < tests/evidence/20261211-1948-deploy-footer.md | diff tests/evidence/20261211-1948-deploy-footer.md - | grep -E '^[0-9]'` → `25,28c25,28`. 가리기를 거치면 바뀌는 줄이 25~28줄, 4줄이다.
   - 같은 diff의 `grep -c '^<'` → `4`.
@@ -42,6 +55,7 @@
 - 나. 실제(작업 2를 적용하기 전에 Supabase MCP로 확인, 만든 것은 모두 되돌림, 원문 `tests/evidence/20261212-0012-default-privileges-probe.md`):
   - 새 테이블의 권한은 `{postgres=arwdDxtm/postgres,anon=Dxtm/postgres,authenticated=Dxtm/postgres,service_role=Dxtm/postgres}`이다. anon과 authenticated는 SELECT, INSERT, UPDATE, DELETE를 기본으로 받지 않는다(TRUNCATE, REFERENCES, TRIGGER, MAINTAIN만 받음). service_role도 같아서, GRANT하지 않으면 `admin()`이 `qz_` 테이블을 읽거나 쓰지 못한다.
   - 새 함수의 권한은 NULL(PUBLIC 실행 가능)이다. 이것은 DESIGN이 맞다.
+  - 대화 화면 캡처: `tests/evidence/captures/20261212-0012-사례3-기본권한-확인-1.png`(호출 1), `-2.png`(호출 2). Supabase MCP `execute_sql`의 입력과 오류 응답이 보인다. 세션 이름 「DB 테이블, 권한, RLS 구현」은 캡처 위에 보이고, 시각은 캡처에 보이지 않는다. 고치기 전 상태임은 세션 이름과 원문 파일의 판(46b2553, 001 적용 전)으로 보인다.
   - `alter default privileges in schema public revoke execute on functions from public` 뒤에 만든 함수도 권한이 NULL이다. 스키마를 지정하면 효과가 없다. 스키마를 지정하지 않은 `alter default privileges for role postgres revoke execute on functions from public` 뒤에는 `{postgres=X/postgres}`이고 anon, authenticated 모두 실행할 수 없다.
 - 다. 고친 것: 위 확인을 커밋(15ebca7)한 뒤 `db/migrations/001_tables.sql`(a68e6fc)을 썼다. `qz_` 테이블 7개에 service_role의 SELECT, INSERT, UPDATE, DELETE를 주고, 함수 기본 권한 회수는 스키마를 지정하지 않은 `alter default privileges for role postgres revoke execute on functions from public`으로 했다. 적용 뒤 MCP 조회에서 7개 테이블의 권한이 `service_role=arwdDxtm`, 전역 기본 권한이 `{postgres=X/postgres}`이고, `node tests/db/setup-test-users.mjs`(admin으로 `qz_profiles`를 읽고 넣음)와 rls 시험 24개가 통과했다(원문 `tests/evidence/20261212-0018-rls.md`). DESIGN 5.2절 글은 고치지 않고 이 사례로 남긴다.
 
@@ -55,6 +69,6 @@
 | 2026-12-11 | redact가 가리는 것 | PLAN 작업 1 시험 6개 | 시험 3개를 더함(주소 속 토큰, JWT 단독, JSON 헤더 속 `sb-…-auth-token`) | 절차 E 3번의 가릴 목록에 있으나 시험이 없던 것 |
 | 2026-12-12 | service_role의 `qz_` 테이블 권한 | DESIGN 5.2절, PLAN 작업 2: 다루지 않음 | SELECT, INSERT, UPDATE, DELETE를 줌 | 사례 3. 주지 않으면 시험 준비 스크립트가 테이블을 읽거나 쓰지 못함. 앱 실행에는 secret 키를 쓰지 않음 |
 | 2026-12-12 | 함수 기본 권한 회수의 범위 | PLAN 작업 2 3단계: `ALTER DEFAULT PRIVILEGES` | 스키마를 지정하지 않은 `for role postgres`로 함. 그래서 이 Supabase 프로젝트 전체(장보기 앱 포함)에서 이후 postgres가 만드는 함수는 PUBLIC 실행 권한이 없음 | 사례 3. 스키마를 지정하면 효과가 없음. 지금 장보기 앱에는 함수가 없어 영향 없음 |
-| 2026-12-12 | `qz_private` 보조 함수의 실행 권한 | DESIGN 5.2절: `qz_private` 스키마 권한을 anon, authenticated에서 회수 | 스키마 권한은 회수하고, 보조 함수 2개의 실행 권한만 authenticated에 줌 | 정책은 요청한 사람의 권한으로 보조 함수를 부름. 실행 권한을 빼면 42501로 실패함을 확인함(`tests/evidence/20261212-0018-rls.md` 끝). 스키마는 PostgREST에 노출하지 않음 |
+| 2026-12-12 | `qz_private` 보조 함수의 실행 권한 | DESIGN 5.2절: `qz_private` 스키마 권한을 anon, authenticated에서 회수 | 스키마 권한은 회수하고, 보조 함수 2개의 실행 권한만 authenticated에 줌 | 정책은 요청한 사람의 권한으로 보조 함수를 부름. 실행 권한을 빼면 42501로 실패함을 확인함(`tests/evidence/20261212-0018-rls.md` 끝, 캡처 `20261212-0019-보조함수-실행권한-확인-1.png`, `-2.png`). 스키마는 PostgREST에 노출하지 않음 |
 | 2026-12-12 | 작업 2의 시험 | PLAN 작업 2 1단계의 시험 17개 | 실제 행에서 읽기 정책을 보는 시험 7개를 더하고, 직접 쓰기 시험은 권한 거부 코드(42501)까지 봄 | PLAN 시험은 테이블이 비어 있어도 통과해 보조 함수를 쓰는 정책이 평가되지 않음. `score` 직접 수정은 권한이 열려 있어도 제약에 걸려 실패하므로 결과만 봐서는 권한을 증명하지 못함 |
 | 2026-12-12 | 테이블 제약 | DESIGN 5.1절 | 더함: `display_name`에 앞뒤 공백과 `@` 금지, 응시의 `submitted_at`, `score`, `is_late`가 함께 NULL이거나 함께 값이 있음, `submitted_at >= started_at`, `qz_attempt_items`의 `choice_order`가 1~4의 순열, `(attempt_id, question_id)` UNIQUE, `position` 1~20 | DESIGN 5.3절 함수 규칙을 테이블에서도 한 번 더 막음 |
