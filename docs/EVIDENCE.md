@@ -19,6 +19,7 @@
 | 2026-12-12 00:57 | d33f543 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0057-profiles-before.md` | 없음 | 작업 3 2단계: `qz_choose_role`과 `lib/result.ts`가 없을 때 시험 4개 실패, result 시험 파일은 불러오기 실패 |
 | 2026-12-12 00:58 | 3b3fb85 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0058-profiles.md` | 없음 | 작업 3: `002_profiles.sql` 적용 뒤 `qz_choose_role`은 SECURITY DEFINER, anon 실행 불가, authenticated 실행 가능. 시험 8개 통과(역할 한 번만, 잘못된 역할과 이름 막힘, 동시 요청은 1개만 남음) |
 | 2026-12-12 01:02 | f6486c5 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0102-login-local.md` | `20261212-0103-login-local.png` | 작업 3 로컬(Playwright MCP): 로그아웃 첫 화면의 로그인 표지 4개와 `result`, 틀린 비밀번호의 「막힘」, `login-github`가 github.com 로그인으로 이어짐, 로그인 없이 `/onboarding`은 `/login`으로, 코드 없는 콜백은 「막힘」. 맞는 비밀번호 로그인, `logout`, 역할 고르기 화면은 확인하지 않음 |
+| 2026-12-12 01:04 | 3ab1883(배포된 판) | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0104-deploy-login.md` | 없음 | 작업 3 배포 앱: `build-sha` 3ab1883, 로그아웃 첫 화면의 로그인 표지 4개와 `result`, `login-github`가 github.com 로그인으로 이어지고 돌아올 주소가 배포 주소의 `/auth/callback`. 인증 뒤 돌아오는지와 채점용 계정 로그인은 확인하지 않음 |
 
 ## 보고서 3.3절 4번 필수 대화 화면
 
