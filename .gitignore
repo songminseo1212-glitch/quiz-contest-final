@@ -14,3 +14,6 @@ npm-debug.log*
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# Playwright MCP 작업 폴더
+.playwright-mcp/
