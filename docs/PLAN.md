@@ -49,7 +49,9 @@
 2. 출력은 반드시 가리기 스크립트를 거쳐 저장한다. 직접 붙여 넣지 않는다.
 
 ```bash
-f="tests/evidence/$(date +%Y%m%d-%H%M)-<주제>.md"
+# Git Bash의 date는 UTC를 돌려주므로 한국 시각은 PowerShell로 얻는다
+ts=$(powershell -NoProfile -Command "[System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'Korea Standard Time').ToString('yyyyMMdd-HHmm')" | tr -d '\r')
+f="tests/evidence/${ts}-<주제>.md"
 { echo '> 비밀 값은 [가림]으로 바꿈. 그 밖의 출력은 원문 그대로임.'; echo '```'; git log -1 --oneline; echo '$ <시험 명령>'; <시험 명령> 2>&1; echo '```'; } | node tests/redact.mjs > "$f"
 ```
 
@@ -60,7 +62,7 @@ f="tests/evidence/$(date +%Y%m%d-%H%M)-<주제>.md"
 git grep -nE 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]+\.|sk-or-[A-Za-z0-9]|sb_secret_[A-Za-z0-9]|(access|refresh)_token"\s*:\s*"[^[]' -- tests docs
 ```
 
-5. `docs/EVIDENCE.md`에 한 줄 대장을 더한다: 날짜와 시각, 커밋 앞 7자리, 세션 이름, 원문 파일 경로, 캡처 파일 이름, 무엇을 확인했는지.
+5. `docs/EVIDENCE.md`에 한 줄 대장을 더한다: 날짜와 시각, 커밋 앞 7자리, 세션 이름, 원문 파일 경로, 캡처 파일 이름(캡처는 `tests/evidence/captures/`에 둠), 무엇을 확인했는지. 시각은 위의 PowerShell 명령으로 얻은 한국 시각을 쓴다.
 6. 배포 앱 시험은 Playwright MCP로 하고, 캡처에 화면 아래 `build-sha`가 보이게 한다. 개발자 도구의 Cookie, Authorization 헤더를 펼친 채 찍지 않고, 비밀번호 칸에 값이 보이게 찍지 않는다.
 7. 「확인했다」, 「통과했다」, 「막았다」는 이 절차로 남긴 원문이 있을 때만 쓴다. 실행하지 않았으면 「확인하지 않음」이라고 쓴다.
 
@@ -264,7 +266,7 @@ test('norole user chooses role once', async () => {
   expect((await c.rpc('qz_choose_role', { p_display_name: '시험무역할', p_role: 'player' })).error).toBeNull();
   await expectBlocked(c.rpc('qz_choose_role', { p_display_name: '다른이름', p_role: 'setter' }));
 });
-test('rejects invalid role and empty or long name', async () => { /* role 'admin', '', 31자 → 모두 QZ_BLOCKED */ });
+test('rejects invalid role, empty or long name, and names with @', async () => { /* role 'admin', '', 31자, 'a@b.c' 이름 → 모두 QZ_BLOCKED */ });
 test('anon cannot execute qz_choose_role', async () => {
   const { error } = await anonClient().rpc('qz_choose_role', { p_display_name: 'x', p_role: 'player' });
   expect(error).not.toBeNull();
@@ -561,7 +563,7 @@ test('request body never includes the key in the prompt', ...);
 담당: qa-engineer(지적만), 메인 세션(수정).
 
 - [ ] **1단계:** Vercel Production 배포가 최신 커밋인지 `build-sha`로 확인한다.
-- [ ] **2단계: Playwright MCP로 배포 주소에서 PRD 10절 흐름을 채점용 계정으로 실행한다.** 시작 시각은 지금 이 분으로 넣어 본다(검토 초점 1). 8가지(PRD 1.2절, 공고 3.1.1항 ①~⑧)마다 통과 여부와 캡처(`build-sha` 보임)를 남긴다. 깃허브 로그인은 `login-github`를 눌러 github.com 인증 화면으로 가는지, 인증 뒤 배포 주소로 돌아오는지 본다(보고서 3.3절 7번 캡처).
+- [ ] **2단계: Playwright MCP로 배포 주소에서 PRD 10절 흐름을 시험 계정(`@example.test`)으로 실행한다.** 채점용 계정은 작업 14의 최종 확인에만 쓴다. 시작 시각을 지금 이 분으로 넣어 개최가 되는지도 따로 본다(검토 초점 1). 이렇게 만든 대회는 이미 시작한 대회이므로 문항을 넣으면 「막힘」이 맞다(공고 2.2절 3번, TEST-PLAN 3.2절 c). 8가지(PRD 1.2절, 공고 3.1.1항 ①~⑧)마다 통과 여부와 캡처(`build-sha` 보임)를 남긴다. 깃허브 로그인은 `login-github`를 눌러 github.com 인증 화면으로 가는지, 인증 뒤 배포 주소로 돌아오는지 본다(보고서 3.3절 7번 캡처).
 - [ ] **3단계: 화면마다 표지 점검 코드 실행.** 첫 화면(로그아웃, 출제자), `/login`, 대회 화면(출제자 시작 전, 출제자 시작 뒤, 응시자 응시 전, 응시 중, 제출 뒤, 외부인). ②줄이 「없음」이어야 한다.
 - [ ] **4단계: 대회 50개 확인.** admin으로 시험 대회를 50개 넘게 만든 상태에서 첫 화면에 모두 보이는지 본다. 확인한 뒤 시험 대회를 지운다.
 - [ ] **5단계:** 실패한 항목은 절차 F로 고친다. 절차 E(주제 `deploy-basic`).
@@ -571,8 +573,8 @@ test('request body never includes the key in the prompt', ...);
 ## 작업 11: 시간 규칙 시험 (12/12 밤, 작업 10과 함께)
 
 - [ ] **1단계:** 배포 앱에서 6분짜리 대회를 1~2분 뒤 시작으로 만들고 문항 5개를 승인한다.
-- [ ] **2단계:** 시작 뒤 응시자 1이 바로 제출(「제출」), 응시자 2가 응시를 시작한 뒤 315초 기다렸다가 첫 화면 → `contest-link`로 다시 들어와 답을 골라 제출(「지각」, 검토 초점 5), 응시자 3은 종료 직전에 시작해 종료 뒤 제한 시간 안에 제출(「제출」).
-- [ ] **3단계:** 정답 공개 시각 전에 내 답안에 `correct-choice`가 없고, 공개 뒤 새로 고치면 보이는지 확인한다. 순위표에 응시자 2(지각)가 없는지 확인한다.
+- [ ] **2단계:** 시험 계정으로, 시작 뒤 응시자 A가 바로 제출(「제출」), 응시자 B가 응시를 시작한 뒤 315초 기다렸다가 첫 화면 → `contest-link`로 다시 들어와 답을 골라 제출(「지각」, 검토 초점 5), 응시자 C는 종료 직전에 시작해 종료 뒤 제한 시간 안에 제출(「제출」).
+- [ ] **3단계:** 정답 공개 시각 전에 내 답안에 `correct-choice`가 없고, 공개 뒤 새로 고치면 보이는지 확인한다. 순위표에 응시자 B(지각)가 없는지 확인한다.
 - [ ] **4단계:** 시작 뒤 출제자 화면에 입력 칸이 없고, REST로 `qz_save_source`, `qz_save_question`을 불러도 막히는지 본다.
 - [ ] **5단계:** 절차 E(주제 `time-rules`). 캡처마다 시각과 `build-sha`가 보이게 한다. 실패하면 절차 F.
 
@@ -583,13 +585,14 @@ test('request body never includes the key in the prompt', ...);
 담당: qa-engineer가 시나리오를 실행하고 보고, 메인 세션이 원문으로 다시 확인.
 
 **파일:**
-- 만듦: `tests/attacks/lib.mjs`, `tests/attacks/h01-h25.mjs`(시나리오마다 함수 하나)
+- 만듦: `tests/attacks/lib.mjs`, `tests/attacks/h01-h25.mjs`(시나리오마다 `export async function h01()` ~ `h25()` 하나씩, 그리고 TEST-PLAN 2.5절의 추가 시험 함수), `tests/attacks/run.mjs`(인자로 받은 id만, 없으면 전부 차례로 실행)
 
 **인터페이스:**
 - 만듦: `lib.mjs`의 `signIn(email): Promise<{ token: string }>`(토큰은 반환만 하고 출력하지 않음), `rest(method, path, { token?, body? }): Promise<{ status: number; body: string }>`, `report(id: string, expected: string, res)`는 `H07 기대=거부 실제=409 {"code":"P0001","message":"QZ_BLOCKED:..."}` 형식으로 한 줄을 출력한다. 출력은 가리기 전에도 토큰을 담지 않는다.
 
 - [ ] **1단계:** PRD 11절 H1~H25를 스크립트로 쓴다. 대상은 배포 앱이 쓰는 Supabase REST(`/rest/v1/qz_...`, `/rest/v1/rpc/qz_...`)와 배포 앱의 Server Action 및 Route이고, 계정은 시험 계정과 외부인이다. 시나리오가 「관련 기본 기능이 동작하는 상태」인지 함께 출력한다(공고 3.1.1항).
-- [ ] **2단계:** `node tests/attacks/h01-h25.mjs`를 실행해 절차 E(주제 `attacks`)로 남긴다. 「작업 12 이전 판」의 결과임이 보이게 `git log -1 --oneline`이 첫 줄에 있어야 한다.
+- [ ] **1-2단계: TEST-PLAN 2.5절 「PLAN에 없는 시험」도 이 작업에서 함께 쓴다.** F1-4(오류 화면), F4-10과 H21(스크립트 넣기), F6-2와 F6-4~F6-6(AI 초안 승인, 거부, 길이 상한), F7-5(남은 시간), H17(모든 `qz_` 테이블 삭제 거부), H23(남의 id), H24(로그인 복귀 주소) 등. DB로 확인할 수 있는 것은 `tests/db/`에, 요청으로 확인할 것은 `tests/attacks/`에, 화면으로 확인할 것은 Playwright MCP 단계로 둔다.
+- [ ] **2단계:** `node tests/attacks/run.mjs`를 실행해 절차 E(주제 `attacks`)로 남긴다. 「작업 12 이전 판」의 결과임이 보이게 `git log -1 --oneline`이 첫 줄에 있어야 한다.
 - [ ] **3단계:** 막히지 않은 시나리오마다 절차 F로 고친다. 정책 수정은 클로드에게 Supabase MCP로 시키고 그 대화 화면을 캡처한다(보고서 3.3절 4번 「접근 설정을 바꾼 대화 화면」). 고친 뒤 같은 스크립트를 다시 실행해 남긴다.
 - [ ] **4단계:** 커밋하고 푸시.
 
@@ -614,7 +617,7 @@ git grep -nE 'sk-or-[A-Za-z0-9]|sb_secret_[A-Za-z0-9]|eyJ[A-Za-z0-9_-]{10,}\.[A-
 ## 작업 14: 채점용 계정과 마감 판 준비 (12/13 저녁, 게이트 G3 = 22:00 코드 동결)
 
 - [ ] **1단계:** 배포 앱에서 채점용 계정 5개 모두 로그인되고, 역할이 setter 2개, player 3개인지 확인한다(Supabase MCP로 `qz_profiles` 조회, 비밀번호는 출력하지 않음).
-- [ ] **2단계:** 시험 계정(`@example.test`)이 만든 시험 데이터 가운데 첫 화면을 어지럽히는 것은 admin으로 지운다. 채점용 계정으로 만든 대회는 남겨도 된다.
+- [ ] **2단계: 시험 데이터 정리.** `tests/db/cleanup.mjs`를 만든다. 제목이 `[시험]`으로 시작하고 만든 사람이 시험 계정인 대회만 대상으로, 먼저 대상 목록을 출력해 눈으로 확인한 뒤 자식 행부터 지운다(`qz_responses`, `qz_attempt_items`, `qz_attempts`, `qz_questions`, `qz_sources`, `qz_contests`). `norole` 프로필 행도 지운다. 채점용 계정으로 만든 대회는 남겨도 된다. 시험 도우미 `makeContest`가 만드는 대회 제목은 `[시험]`으로 시작하게 한다.
 - [ ] **3단계:** 22:00에 코드를 동결한다. 이 뒤로는 `*.md`, `docs/`, `report/`, `.claude/`, `tests/`만 고친다.
 
 ---

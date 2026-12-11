@@ -164,7 +164,7 @@ REVOKE ALL ON SCHEMA qz_private FROM anon, authenticated
 
 | 함수 | 하는 일과 검사 |
 |---|---|
-| `qz_choose_role(display_name, role)` | 본인 프로필 행이 없을 때만 넣음. 이미 있으면 막힘 |
+| `qz_choose_role(display_name, role)` | 본인 프로필 행이 없을 때만 넣음. 이미 있으면 막힘. 표시 이름은 앞뒤 공백을 지운 1~30자이고 `@`를 담을 수 없음(순위표에 이메일이 나오지 않게, PRD F2-8) |
 | `qz_create_contest(title, starts_at, ends_at)` | 역할이 setter. `starts_at >= date_trunc('minute', now())`. 길이 6분~24시간 |
 | `qz_update_contest(id, title, starts_at, ends_at)` | 소유자. 기존 `now() < starts_at`. 새 값도 위 조건 |
 | `qz_save_source(contest_id, body)` | 소유자. `now() >= starts_at`이면 자료를 바꾸는 요청 자체를 막음(`QZ_BLOCKED`, 화면에는 `result`에 「막힘」). 시작 시각이 지나면 승인 취소도 금지이기 때문임(공고 2.2절 3번). 시작 전에만 upsert하고, 같은 트랜잭션에서 근거 문장이 새 자료에 없게 된 승인 문항의 승인을 취소하고 그 개수를 돌려줌. 길이 상한 20,000자 |
@@ -279,7 +279,7 @@ PRD 6절, 7절(data-testid 배치표), 12절 D14, D17, D18을 따른다.
 ## 10. 보고서 증거를 남기는 방식(모든 단계 공통)
 
 - 코드나 정책을 고치기 전에 지금 상태를 커밋한다(CLAUDE.md 5장, 공고 1.2절).
-- 증거 대장은 `docs/EVIDENCE.md`에 쌓는다(PRD D31). 사례마다 커밋 번호, 시각, 세션 이름, 원문 파일 경로, 캡처 파일 이름을 적는다.
+- 증거 대장은 `docs/EVIDENCE.md`에 쌓는다(PRD D31). 사례마다 커밋 번호, 시각(한국 시각), 세션 이름, 원문 파일 경로, 캡처 파일 이름을 적는다. 캡처 파일은 `tests/evidence/captures/`에 둔다.
 - 시험 결과의 원문은 `tests/evidence/YYYYMMDD-HHMM-<주제>.md`에 남긴다. 같은 터미널의 `git log -1 --oneline` 출력, 실행한 명령, 고치지 않은 출력 원문을 담는다. `tests/`는 공고 3.2절 1번에서 문서로 보는 폴더다.
 - REST 직접 요청 시험은 `tests/attacks/`에 스크립트로 둔다. 키와 토큰은 환경 변수로 읽고 출력하지 않는다.
 - **원문을 저장할 때 비밀 값 가리기.** 저장소는 마감 뒤에 공개되므로 `tests/evidence/`와 `docs/EVIDENCE.md`에 저장하는 원문에는 아래 값이 들어가면 안 된다.
