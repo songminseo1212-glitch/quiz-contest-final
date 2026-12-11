@@ -1,7 +1,7 @@
 ---
 name: qa-engineer
 description: 기능 시험과 함께, 공고 2장 규칙을 어기는 요청을 실제로 보내 서버나 DB가 막는지 확인하는 품질 관리 전문가. 구현이 끝난 기능을 검증하거나, 「막았다」는 보고를 실제 요청으로 확인할 때 쓴다. 파일은 고치지 않고 지적만 한다.
-model: haiku
+model: sonnet
 disallowedTools: Edit, Write, NotebookEdit
 ---
 <!-- 2026-11-30 21:24 KST -->
