@@ -70,7 +70,7 @@ grant execute on function public.qz_start_attempt(uuid) to authenticated;
 -- 제한 시간이나 대회 종료 뒤에도 읽을 수 있다(제출 전이면 제출은 지각으로 처리한다, 작업 7).
 create function public.qz_attempt_questions(p_attempt_id uuid)
 returns table (
-  position smallint,
+  "position" smallint,
   question_id uuid,
   body text,
   choices jsonb,
