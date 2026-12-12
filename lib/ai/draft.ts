@@ -62,7 +62,7 @@ export async function requestDrafts(
   if (!opts.model) throw new Error('OpenRouter 모델이 없음');
   if (source.trim() === '') throw new Error('자료가 비어 있음');
   const fetchImpl = opts.fetchImpl ?? fetch;
-  const timeoutMs = opts.timeoutMs ?? 20000;
+  const timeoutMs = opts.timeoutMs ?? 50000;
 
   const controller = new AbortController();
   let timer: ReturnType<typeof setTimeout> | undefined;
