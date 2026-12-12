@@ -1,4 +1,4 @@
-// 2026-12-13 01:50 KST
+// 2026-12-13 01:47 KST
 // 작업 5: 자료, 문항, 승인. 실제 Supabase 프로젝트에 시험 계정으로 요청한다.
 import { afterAll, describe, expect, test } from 'vitest';
 import {
@@ -223,7 +223,7 @@ describe('source', () => {
     const { setter, contestId, id } = await draft();
     await approve(setter, id);
     await shiftContest(contestId, 11);
-    await expectBlocked(saveSource(setter, contestId, '바뀐 자료입니다.'));
+    await expectBlocked(saveSource(setter, contestId, '바뀐 자료입니다.'), '시작한 대회는 자료를 바꿀 수 없습니다');
     const { data } = await admin().from('qz_sources').select('body').eq('contest_id', contestId).single();
     expect(data!.body).toBe(SOURCE);
     expect(await approved(id)).toBe(true);
@@ -234,9 +234,9 @@ describe('after start', () => {
   test.each(['save', 'delete', 'approve'])('%s after start is blocked', async (kind) => {
     const { setter, contestId, id } = await draft();
     await shiftContest(contestId, 11);
-    if (kind === 'save') await expectBlocked(saveQuestion(setter, contestId, { body: '시작 뒤' }));
-    if (kind === 'delete') await expectBlocked(setter.rpc('qz_delete_question', { p_id: id }));
-    if (kind === 'approve') await expectBlocked(approve(setter, id));
+    if (kind === 'save') await expectBlocked(saveQuestion(setter, contestId, { body: '시작 뒤' }), '시작한 대회는 문항을 저장할 수 없습니다');
+    if (kind === 'delete') await expectBlocked(setter.rpc('qz_delete_question', { p_id: id }), '시작한 대회는 문항을 지울 수 없습니다');
+    if (kind === 'approve') await expectBlocked(approve(setter, id), '시작한 대회는 문항을 승인할 수 없습니다');
     const { data } = await admin().from('qz_questions').select('body,approved').eq('id', id).single();
     expect(data).toEqual({ body: '본문', approved: false });
   });
@@ -245,7 +245,7 @@ describe('after start', () => {
     const { setter, contestId, id } = await draft();
     await approve(setter, id);
     await shiftContest(contestId, 11);
-    await expectBlocked(saveQuestion(setter, contestId, { id, body: '시작 뒤 고침' }));
+    await expectBlocked(saveQuestion(setter, contestId, { id, body: '시작 뒤 고침' }), '시작한 대회는 문항을 저장할 수 없습니다');
     expect(await approved(id)).toBe(true);
   });
 });

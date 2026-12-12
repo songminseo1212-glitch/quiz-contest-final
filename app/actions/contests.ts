@@ -1,4 +1,4 @@
-// 2026-12-13 01:20 KST
+// 2026-12-13 01:11 KST
 'use server';
 // 대회 개최와 수정(DESIGN 5.3절, 6장). 시각 판정은 DB 함수가 하고, 여기는 입력을 읽어 넘기고 결과를 result 문구로 돌려준다.
 import { revalidatePath } from 'next/cache';

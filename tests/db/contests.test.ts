@@ -1,4 +1,4 @@
-// 2026-12-13 01:10 KST
+// 2026-12-13 01:09 KST
 // 작업 4: 대회 개최와 수정. 실제 Supabase 프로젝트에 시험 계정으로 요청한다.
 import { afterAll, describe, expect, test } from 'vitest';
 import {
