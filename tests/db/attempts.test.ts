@@ -248,11 +248,13 @@ describe('reading', () => {
     const a = await asUser('playerA');
     const b = await asUser('playerB');
     const attemptA = await begin(a, contestId);
-    await begin(b, contestId);
+    const attemptB = await begin(b, contestId);
     const mine = await a.from('qz_attempts').select('id, player_id').eq('contest_id', contestId);
     expect(mine.data).toEqual([{ id: attemptA, player_id: await userId('playerA') }]);
-    const items = await a.from('qz_attempt_items').select('attempt_id');
+    // 이 파일의 다른 시험에서 만든 playerA의 응시도 보일 수 있으므로, 이 대회의 두 응시만 본다.
+    const items = await a.from('qz_attempt_items').select('attempt_id').in('attempt_id', [attemptA, attemptB]);
     expect(new Set((items.data ?? []).map((i) => i.attempt_id))).toEqual(new Set([attemptA]));
+    expect(items.data).toHaveLength(5);
   });
 });
 
@@ -319,10 +321,14 @@ describe('qz_contest_summary', () => {
     expect(during.my_attempt_id).toBe(attemptId);
 
     // 제출은 작업 7에서 만든다. 여기서는 admin으로 제출한 것으로 만들어 상태 글만 본다.
-    await admin()
+    // 제출 시각은 시작 시각 이후여야 하는 제약이 있고, 이 PC의 시계는 DB와 조금 다를 수 있으므로 DB의 시작 시각에서 잰다.
+    const { data: row } = await admin().from('qz_attempts').select('started_at').eq('id', attemptId).single();
+    const submittedAt = new Date(new Date(row!.started_at).getTime() + 1000).toISOString();
+    const { error: updateError } = await admin()
       .from('qz_attempts')
-      .update({ submitted_at: new Date().toISOString(), score: 0, is_late: false })
+      .update({ submitted_at: submittedAt, score: 0, is_late: false })
       .eq('id', attemptId);
+    expect(updateError?.message ?? null).toBeNull();
     const after = (await summary(player, contestId)).data![0];
     expect(after.my_state).toBe('submitted');
   });
