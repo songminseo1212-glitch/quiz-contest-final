@@ -10,6 +10,9 @@ import Leaderboard from './_components/Leaderboard';
 import PlayerArea from './_components/PlayerArea';
 import SetterPanel, { type QuestionRow } from './_components/SetterPanel';
 
+// AI 초안을 만드는 서버 동작이 이 화면에서 불려 시간이 걸릴 수 있다(OpenRouter 시간 제한 20초보다 길게).
+export const maxDuration = 30;
+
 const COLUMNS = 'id, body, choices, correct_choice, criterion, evidence, evidence_source, origin, approved';
 
 export default async function ContestPage({ params }: { params: Promise<{ id: string }> }) {

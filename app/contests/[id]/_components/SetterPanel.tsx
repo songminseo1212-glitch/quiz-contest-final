@@ -4,7 +4,7 @@
 // 모든 동작의 결과는 이 화면의 result 1개에 보인다. 검사는 DB 함수가 하고, 여기는 값을 모아 Server Action에 넘긴다.
 import { useRef, useState, useTransition } from 'react';
 import { updateContest } from '@/app/actions/contests';
-import { approveQuestion, deleteQuestion, saveQuestion, saveSource, type SetterResult } from '@/app/actions/questions';
+import { aiDraft, approveQuestion, deleteQuestion, saveQuestion, saveSource, type SetterResult } from '@/app/actions/questions';
 import ResultBox from '@/components/ResultBox';
 import { toKstInput } from '@/lib/kst';
 
@@ -47,6 +47,7 @@ export default function SetterPanel({
   const [pending, startTransition] = useTransition();
   // 처리 중에 다시 누르면 같은 요청이 두 번 가므로, 렌더를 기다리지 않는 표시를 따로 둔다. disabled는 쓰지 않는다(DESIGN 7장).
   const busy = useRef(false);
+  const bodyRef = useRef<HTMLTextAreaElement>(null);
   const [sourceText, setSourceText] = useState(source);
   const [editing, setEditing] = useState<QuestionRow | null>(null);
   const [f, setF] = useState<Fields>(EMPTY);
@@ -167,6 +168,23 @@ export default function SetterPanel({
         >
           자료 저장
         </button>
+        <button
+          type="button"
+          data-testid="ai-draft"
+          className={btn}
+          aria-busy={pending}
+          onClick={() =>
+            run(
+              () => aiDraft(contest.id, sourceText),
+              (r) => {
+                // 만들지 못하면 직접 입력할 칸으로 포커스를 옮긴다(공고 2.5절).
+                if (!(r as SetterResult).ok) bodyRef.current?.focus();
+              },
+            )
+          }
+        >
+          AI로 초안 만들기
+        </button>
       </div>
 
       <form
@@ -181,6 +199,7 @@ export default function SetterPanel({
           본문
           <textarea
             data-testid="question-body"
+            ref={bodyRef}
             value={f.body}
             onChange={(e) => setF({ ...f, body: e.target.value })}
             rows={3}
