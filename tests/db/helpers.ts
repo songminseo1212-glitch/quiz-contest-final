@@ -96,10 +96,46 @@ export async function shiftContest(id: string, minutesBack: number): Promise<voi
   if (e2) throw new Error(`대회 앞당기기 실패: ${e2.message}`);
 }
 
-// makeContest로 만든 대회를 지운다. 대회에 딸린 행이 생기는 시험(작업 5 이후)은 그 행을 먼저 지워야 한다.
+// 자료 1개와 그 자료에서 따온 근거로 유효한 문항 n개를 넣고 문항 id를 돌려준다. approve가 참이면 모두 승인한다.
+export async function addQuestions(
+  setter: SupabaseClient,
+  contestId: string,
+  n: number,
+  opts: { approve?: boolean } = {},
+): Promise<string[]> {
+  const sentences = Array.from({ length: n }, (_, i) => `시험 근거 문장 ${i + 1}번입니다.`);
+  const src = await setter.rpc('qz_save_source', { p_contest_id: contestId, p_body: sentences.join(' ') });
+  if (src.error) throw new Error(`자료 저장 실패: ${src.error.message}`);
+  const ids: string[] = [];
+  for (let i = 0; i < n; i++) {
+    const q = await setter.rpc('qz_save_question', {
+      p_contest_id: contestId,
+      p_id: null,
+      p_body: `시험 문항 ${i + 1}`,
+      p_choices: [`가${i}`, `나${i}`, `다${i}`, `라${i}`],
+      p_correct_choice: 1,
+      p_criterion: '',
+      p_evidence: sentences[i],
+      p_evidence_source: '시험 자료',
+      p_origin: 'manual',
+    });
+    if (q.error) throw new Error(`문항 저장 실패: ${q.error.message}`);
+    ids.push(q.data as string);
+    if (opts.approve) {
+      const a = await setter.rpc('qz_approve_question', { p_id: q.data });
+      if (a.error) throw new Error(`문항 승인 실패: ${a.error.message}`);
+    }
+  }
+  return ids;
+}
+
+// 이 시험 파일의 makeContest가 만든 대회만 지운다. 딸린 문항과 자료를 먼저 지운다(작업 6 이후는 응시 행도 더해야 함).
 export async function deleteMadeContests(): Promise<void> {
   if (madeContests.length === 0) return;
-  await admin().from('qz_contests').delete().in('id', madeContests.splice(0));
+  const ids = madeContests.splice(0);
+  await admin().from('qz_questions').delete().in('contest_id', ids);
+  await admin().from('qz_sources').delete().in('contest_id', ids);
+  await admin().from('qz_contests').delete().in('id', ids);
 }
 
 // 권한 오류가 나거나, 결과가 비어 있어야 한다.
