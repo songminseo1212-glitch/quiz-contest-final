@@ -129,10 +129,37 @@ export async function addQuestions(
   return ids;
 }
 
-// 이 시험 파일의 makeContest가 만든 대회만 지운다. 딸린 문항과 자료를 먼저 지운다(작업 6 이후는 응시 행도 더해야 함).
+// setterA가 대회를 만들고 승인한 문항 n개를 넣은 뒤 11분 앞당겨, 시작한 지 1분 지난 대회(30분 길이)로 만든다.
+export async function startedContest(n = 5): Promise<{ contestId: string }> {
+  const setter = await asUser('setterA');
+  const contestId = await makeContest(setter);
+  await addQuestions(setter, contestId, n, { approve: true });
+  await shiftContest(contestId, 11);
+  return { contestId };
+}
+
+// 응시를 시작한 지 secondsBack초 지난 것으로 만든다(admin 전용).
+export async function shiftAttempt(attemptId: string, secondsBack: number): Promise<void> {
+  const { data, error } = await admin().from('qz_attempts').select('started_at').eq('id', attemptId).single();
+  if (error) throw new Error(`응시 읽기 실패: ${error.message}`);
+  const { error: e2 } = await admin()
+    .from('qz_attempts')
+    .update({ started_at: new Date(new Date(data.started_at).getTime() - secondsBack * 1000).toISOString() })
+    .eq('id', attemptId);
+  if (e2) throw new Error(`응시 앞당기기 실패: ${e2.message}`);
+}
+
+// 이 시험 파일의 makeContest가 만든 대회만 지운다. 딸린 응시, 문항, 자료를 먼저 지운다.
 export async function deleteMadeContests(): Promise<void> {
   if (madeContests.length === 0) return;
   const ids = madeContests.splice(0);
+  const { data: attempts } = await admin().from('qz_attempts').select('id').in('contest_id', ids);
+  const attemptIds = (attempts ?? []).map((a) => a.id as string);
+  if (attemptIds.length > 0) {
+    await admin().from('qz_responses').delete().in('attempt_id', attemptIds);
+    await admin().from('qz_attempt_items').delete().in('attempt_id', attemptIds);
+    await admin().from('qz_attempts').delete().in('id', attemptIds);
+  }
   await admin().from('qz_questions').delete().in('contest_id', ids);
   await admin().from('qz_sources').delete().in('contest_id', ids);
   await admin().from('qz_contests').delete().in('id', ids);
