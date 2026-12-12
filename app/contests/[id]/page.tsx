@@ -15,13 +15,13 @@ const COLUMNS = 'id, body, choices, correct_choice, criterion, evidence, evidenc
 export default async function ContestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const supabase = await createClient();
-  const viewer = await getViewer();
-
-  const { data: contest } = await supabase
-    .from('qz_contests')
-    .select('id, title, starts_at, ends_at, setter_id')
-    .eq('id', id)
-    .maybeSingle();
+  // 서로 기다릴 필요가 없는 읽기는 함께 보낸다. 순위표는 모두에게 보이고, 지각과 미제출은 DB 함수가 이미 뺀 값이다.
+  const [viewer, contestRes, board] = await Promise.all([
+    getViewer(),
+    supabase.from('qz_contests').select('id, title, starts_at, ends_at, setter_id').eq('id', id).maybeSingle(),
+    supabase.rpc('qz_leaderboard', { p_contest_id: id }),
+  ]);
+  const contest = contestRes.data;
   if (!contest) notFound();
 
   // 표시용 시각이다. 시간 규칙의 판정은 DB 함수가 DB의 now()로 한다.
@@ -29,8 +29,6 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   const isSetter = viewer.userId !== null && viewer.userId === contest.setter_id;
   const started = new Date(nowIso).getTime() >= new Date(contest.starts_at).getTime();
 
-  // 순위표는 모두에게 보인다. 지각과 미제출은 DB 함수가 이미 뺀 값이다.
-  const board = await supabase.rpc('qz_leaderboard', { p_contest_id: id });
   const leaderRows = (board.data ?? []) as LeaderRow[];
 
   // 응시자: 요약으로 구역을 고른다. 진행 중이면 문항을, 제출했으면 내 답안을 읽는다. 둘 다 DB가 본인 것만 준다.
@@ -55,13 +53,13 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   let attemptList: AttemptListRow[] = [];
   if (isSetter) {
     // 읽기 제한(RLS)이 그 대회의 출제자에게만 자료와 문항을 읽게 한다.
-    const [src, qs] = await Promise.all([
+    const [src, qs, list] = await Promise.all([
       supabase.from('qz_sources').select('body').eq('contest_id', id).maybeSingle(),
       supabase.from('qz_questions').select(COLUMNS).eq('contest_id', id).order('created_at', { ascending: true }),
+      supabase.rpc('qz_attempt_list', { p_contest_id: id }),
     ]);
     source = src.data?.body ?? '';
     questions = (qs.data ?? []) as QuestionRow[];
-    const list = await supabase.rpc('qz_attempt_list', { p_contest_id: id });
     attemptList = (list.data ?? []) as AttemptListRow[];
   }
 
