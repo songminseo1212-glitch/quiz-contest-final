@@ -21,6 +21,9 @@
 | 2026-12-12 01:02 | f6486c5 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0102-login-local.md` | `20261212-0103-login-local.png` | 작업 3 로컬(Playwright MCP): 로그아웃 첫 화면의 로그인 표지 4개와 `result`, 틀린 비밀번호의 「막힘」, `login-github`가 github.com 로그인으로 이어짐, 로그인 없이 `/onboarding`은 `/login`으로, 코드 없는 콜백은 「막힘」. 맞는 비밀번호 로그인, `logout`, 역할 고르기 화면은 확인하지 않음 |
 | 2026-12-12 01:04 | 3ab1883(배포된 판) | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0104-deploy-login.md` | 없음 | 작업 3 배포 앱: `build-sha` 3ab1883, 로그아웃 첫 화면의 로그인 표지 4개와 `result`, `login-github`가 github.com 로그인으로 이어지고 돌아올 주소가 배포 주소의 `/auth/callback`. 인증 뒤 돌아오는지와 채점용 계정 로그인은 확인하지 않음 |
 | 2026-12-12 01:15 | 5f00388 | DB 테이블, 권한, RLS 구현 | `tests/evidence/20261212-0115-grader-accounts.md` | 없음 | 작업 3 6단계: 사용자가 `seed-accounts.mjs`를 실행한 뒤 Supabase MCP로 조회함. 채점용 계정 5개 모두 확인됨, 표시 이름과 역할이 공고 4.2절 1번 표와 같음(setter 2, player 3). 배포 앱 로그인과 로그아웃은 사용자가 확인함(클로드는 확인하지 않음) |
+| 2026-12-13 01:13 | cb35b99 | 구현 시작 - 작업 0 준비 | `tests/evidence/20261213-0113-onboarding-local.md` | 찾지 못함(사용자가 `tests/evidence/captures/`에 넣었다고 했으나 그 폴더와 저장소의 새 이미지 파일에서 찾지 못함) | 작업 3 마무리: 사용자가 로컬에서 무역할 계정으로 로그인해 역할 고르기 화면을 띄움. 클로드는 그 화면을 읽음: 표시 이름 칸, 출제자와 응시자 라디오(둘 다 선택 안 됨), 「한 번 고르면 바꿀 수 없습니다.」 안내, 「역할 정하기」, `result` 1개, `logout`, `build-sha`, `submitter`. 역할은 고르지 않음. 화면 캡처는 이 기록에 없음 |
+| 2026-12-13 01:12 | df7b29a(시험만, 구현 전) | 구현 시작 - 작업 0 준비 | `tests/evidence/20261213-0110-contests-before.md` | 없음 | 작업 4 2단계: 구현 전에 `tests/db/contests.test.ts`와 `tests/unit/kst.test.ts`를 돌림. 시험 20개 중 19개 실패(함수 없음), `kst` 시험 파일은 불러오기 실패 |
+| 2026-12-13 01:13 | cb35b99 | 구현 시작 - 작업 0 준비 | `tests/evidence/20261213-0112-contests.md` | 없음 | 작업 4: `003_contests.sql`을 Supabase MCP로 적용(`qz_003_contests`) 뒤 새 함수 2개는 SECURITY DEFINER, anon 실행 불가, authenticated만 실행 가능, 보조 함수는 아무도 실행 불가. 전체 시험 9개 파일 109개 통과. 출제자 계정으로 화면에서 개최하는 것은 아직 확인하지 않음 |
 
 ## 보고서 3.3절 4번 필수 대화 화면
 
@@ -104,3 +107,10 @@
 | 2026-12-12 | 역할 없는 로그인 사용자 | PLAN 작업 3 5단계: 쓰기 화면에 오면 `/onboarding`으로 보냄 | 이메일 로그인과 깃허브 콜백 뒤에 `/onboarding`으로 보내고, 첫 화면에는 「역할 고르기」 링크를 둠. 쓰기 화면 보내기는 작업 4, 5에서 그 화면을 만들 때 넣음 | 작업 3에는 쓰기 화면이 없음. DESIGN 12장대로 목록과 순위표는 외부인처럼 봄 |
 | 2026-12-12 | 깃허브 로그인 실패 | DESIGN, PLAN에 없음 | `/login?error=github`로 보내고 `result`에 「막힘: 깃허브 로그인을 마치지 못했습니다. 다시 시도해 주세요.」 | 콜백에서 코드가 없거나 교환이 실패한 경우에 빈 화면을 보이지 않으려고(PRD F1-4) |
 | 2026-12-12 | 테이블 제약 | DESIGN 5.1절 | 더함: `display_name`에 앞뒤 공백과 `@` 금지, 응시의 `submitted_at`, `score`, `is_late`가 함께 NULL이거나 함께 값이 있음, `submitted_at >= started_at`, `qz_attempt_items`의 `choice_order`가 1~4의 순열, `(attempt_id, question_id)` UNIQUE, `position` 1~20 | DESIGN 5.3절 함수 규칙을 테이블에서도 한 번 더 막음 |
+| 2026-12-13 | 작업 4 보조 함수 | PLAN 작업 4: `qz_create_contest`, `qz_update_contest`만 | `qz_private.contest_problem(title, starts_at, ends_at)`을 더함(제목, 시각, 길이 검사를 한 곳에 둠) | 개최와 수정이 같은 검사를 쓰므로 한 곳에 두어 하나만 고쳐지는 일을 막음. 실행 권한은 아무에게도 주지 않고 두 함수(SECURITY DEFINER)만 부름 |
+| 2026-12-13 | 개최 칸의 입력 검사 | PLAN, DESIGN에 없음 | 개최 칸에 `required`, `maxLength`, `min`을 두지 않음(`noValidate`) | 브라우저가 먼저 막으면 `result`에 「막힘」이 보이지 않음. 공고의 시간 규칙은 DB가 막고 그 결과를 `result`로 보이는 것이 기준이라서 |
+| 2026-12-13 | 개최 실패 뒤 양식 | PLAN에 없음 | 실패하면 넣은 제목과 시각을 양식에 그대로 남김 | React 19가 양식 동작이 끝나면 칸을 비움 |
+| 2026-12-13 | 대회 목록의 상태 글 | DESIGN 1장: 시간 판정은 DB의 `now()` | 목록의 「시작 전, 진행 중, 끝남」 글은 Next.js 서버의 시각으로 만듦 | 판정이 아니라 보이는 글임. 지금은 DB 시각을 돌려주는 읽기 함수가 없음(작업 6의 `qz_contest_summary`가 처음). 시간 규칙의 판정은 모두 DB 함수가 함 |
+| 2026-12-13 | 개최 뒤 이동 | PLAN 작업 4: 개최하면 `/contests/<id>`로 감 | 코드는 그대로 하지만 `/contests/[id]` 화면은 작업 5에서 만들어서, 그 전까지 이동한 곳이 404임. 첫 화면의 `contest-link`도 같음 | 작업 4와 5를 따로 커밋하고 배포하므로 작업 5 전 배포는 404가 있음. 이 사이에 채점 시험을 하지 않음 |
+| 2026-12-13 | 시험 도우미 | PLAN 작업 4: `makeContest`, `shiftContest` | `startOfThisMinute`, `deleteMadeContests`를 더함. `makeContest`가 만든 대회는 시험이 끝나면 지움 | 「지금 이 분」 시험이 분이 바뀌는 순간에 우연히 실패하지 않게 하고, 시험 대회가 공개 목록에 남지 않게 함(작업 14의 정리 스크립트는 따로 만듦) |
+| 2026-12-13 | 적용한 SQL | PLAN: `db/migrations/003_contests.sql`을 적용 | `apply_migration`에는 파일에서 주석만 뺀 SQL을 넣음 | 파일과 DB 정의는 같고 주석만 다름. 마감 판 `db/schema.sql`은 DB에서 내보냄 |
