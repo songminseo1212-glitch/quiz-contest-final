@@ -1,10 +1,13 @@
 // 2026-12-13 02:00 KST
-// 대회 화면(DESIGN 7장). 이번 작업(5)에서는 모두에게 보이는 정보와 출제자 구역을 만든다.
-// 순위표, 응시 구역, 내 답안 구역은 작업 6 이후에 더한다.
+// 대회 화면(DESIGN 7장): 모두에게 보이는 정보와 순위표, 보는 사람에 따라 출제자 구역, 응시자 구역(응시 전, 진행 중, 제출함), 응시 목록.
 import { notFound } from 'next/navigation';
 import ResultBox from '@/components/ResultBox';
 import { createClient, getViewer } from '@/lib/supabase/server';
 import ContestInfo from './_components/ContestInfo';
+import type { AttemptListRow, AttemptQuestion, ContestSummary, LeaderRow, MyResultRow } from '@/lib/types';
+import AttemptList from './_components/AttemptList';
+import Leaderboard from './_components/Leaderboard';
+import PlayerArea from './_components/PlayerArea';
 import SetterPanel, { type QuestionRow } from './_components/SetterPanel';
 
 const COLUMNS = 'id, body, choices, correct_choice, criterion, evidence, evidence_source, origin, approved';
@@ -26,8 +29,30 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
   const isSetter = viewer.userId !== null && viewer.userId === contest.setter_id;
   const started = new Date(nowIso).getTime() >= new Date(contest.starts_at).getTime();
 
+  // 순위표는 모두에게 보인다. 지각과 미제출은 DB 함수가 이미 뺀 값이다.
+  const board = await supabase.rpc('qz_leaderboard', { p_contest_id: id });
+  const leaderRows = (board.data ?? []) as LeaderRow[];
+
+  // 응시자: 요약으로 구역을 고른다. 진행 중이면 문항을, 제출했으면 내 답안을 읽는다. 둘 다 DB가 본인 것만 준다.
+  const isPlayer = !isSetter && viewer.profile?.role === 'player';
+  let summary: ContestSummary | null = null;
+  let attemptQuestions: AttemptQuestion[] = [];
+  let myRows: MyResultRow[] = [];
+  if (isPlayer) {
+    const s = await supabase.rpc('qz_contest_summary', { p_contest_id: id });
+    summary = ((s.data ?? [])[0] ?? null) as ContestSummary | null;
+    if (summary?.my_state === 'in_progress' && summary.my_attempt_id) {
+      const q = await supabase.rpc('qz_attempt_questions', { p_attempt_id: summary.my_attempt_id });
+      attemptQuestions = (q.data ?? []) as AttemptQuestion[];
+    } else if (summary?.my_state === 'submitted') {
+      const r = await supabase.rpc('qz_my_result', { p_contest_id: id });
+      myRows = (r.data ?? []) as MyResultRow[];
+    }
+  }
+
   let source = '';
   let questions: QuestionRow[] = [];
+  let attemptList: AttemptListRow[] = [];
   if (isSetter) {
     // 읽기 제한(RLS)이 그 대회의 출제자에게만 자료와 문항을 읽게 한다.
     const [src, qs] = await Promise.all([
@@ -36,13 +61,20 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
     ]);
     source = src.data?.body ?? '';
     questions = (qs.data ?? []) as QuestionRow[];
+    const list = await supabase.rpc('qz_attempt_list', { p_contest_id: id });
+    attemptList = (list.data ?? []) as AttemptListRow[];
   }
+
+  const showPlayerArea = isPlayer && summary !== null;
 
   return (
     <section className="flex flex-col gap-6">
       <ContestInfo title={contest.title} startsAt={contest.starts_at} endsAt={contest.ends_at} nowIso={nowIso} />
       {isSetter && !started && <SetterPanel contest={contest} source={source} questions={questions} />}
-      {!(isSetter && !started) && <ResultBox text="" />}
+      {showPlayerArea && summary && (
+        <PlayerArea contestId={id} summary={summary} questions={attemptQuestions} myRows={myRows} />
+      )}
+      {!(isSetter && !started) && !showPlayerArea && <ResultBox text="" />}
       {isSetter && started && (
         <section aria-label="문항" className="max-w-xl">
           <h2 className="font-semibold">문항(읽기 전용, {questions.length}개)</h2>
@@ -62,6 +94,8 @@ export default async function ContestPage({ params }: { params: Promise<{ id: st
           </ul>
         </section>
       )}
+      {isSetter && <AttemptList rows={attemptList} />}
+      <Leaderboard rows={leaderRows} />
     </section>
   );
 }
