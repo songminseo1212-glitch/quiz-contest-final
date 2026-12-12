@@ -1,6 +1,14 @@
 // 2026-12-13 01:09 KST
 import { describe, expect, test } from 'vitest';
-import { contestStatus, formatKst, parseKstInput } from '@/lib/kst';
+import { contestStatus, formatKst, parseKstInput, toKstInput } from '@/lib/kst';
+
+describe('toKstInput', () => {
+  test('gives a datetime-local value in Seoul time', () =>
+    expect(toKstInput('2026-12-15T00:00:00Z')).toBe('2026-12-15T09:00'));
+  test('crosses midnight in Seoul', () => expect(toKstInput('2026-12-15T15:30:00+00:00')).toBe('2026-12-16T00:30'));
+  test('round trips with parseKstInput', () =>
+    expect(parseKstInput(toKstInput('2026-12-15T00:00:00Z'))).toBe('2026-12-15T09:00:00+09:00'));
+});
 
 describe('parseKstInput', () => {
   test('reads datetime-local as KST', () => expect(parseKstInput('2026-12-15T09:00')).toBe('2026-12-15T09:00:00+09:00'));

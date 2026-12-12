@@ -37,6 +37,11 @@ export function formatKst(iso: string): string {
   return `${p.year}-${p.month}-${p.day} ${p.hour}:${p.minute}`;
 }
 
+// datetime-local 칸에 넣을 값(`2026-12-15T09:00`)을 한국 시각으로 만든다.
+export function toKstInput(iso: string): string {
+  return formatKst(iso).replace(' ', 'T');
+}
+
 export type ContestStatus = '시작 전' | '진행 중' | '끝남';
 
 // 화면에 보이는 상태 글. 시작 시각 이상, 종료 시각 미만이 진행 중이다.
