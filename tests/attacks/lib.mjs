@@ -96,7 +96,20 @@ export async function signIn(key) {
     console.log(`중단: ${key} 로그인 실패(${error?.message ?? '세션 없음'})`);
     process.exit(4);
   }
-  return { key, email, token: data.session.access_token, uid: data.user.id };
+  const who = { key, email, token: data.session.access_token, uid: data.user.id };
+  // 배포 화면을 이 사용자로 요청할 때 쓰는 로그인 쿠키(@supabase/ssr 0.12의 형식). 출력하지 않도록 열거되지 않게 둔다.
+  Object.defineProperty(who, 'cookie', { value: authCookie(data.session), enumerable: false });
+  return who;
+}
+
+// @supabase/ssr가 쓰는 쿠키: 이름 sb-<ref>-auth-token, 값 「base64-」+세션 JSON의 base64url, 3180자를 넘으면 .0, .1로 나눔.
+function authCookie(session) {
+  const name = `sb-${new URL(SUPA).hostname.split('.')[0]}-auth-token`;
+  const value = 'base64-' + Buffer.from(JSON.stringify(session)).toString('base64url');
+  if (value.length <= 3180) return `${name}=${value}`;
+  const parts = [];
+  for (let i = 0; i * 3180 < value.length; i++) parts.push(`${name}.${i}=${value.slice(i * 3180, (i + 1) * 3180)}`);
+  return parts.join('; ');
 }
 
 export function cut(text, n = 700) {
