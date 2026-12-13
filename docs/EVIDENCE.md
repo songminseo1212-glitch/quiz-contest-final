@@ -64,6 +64,7 @@
 | 2026-12-13 15:54 | b32a2d6 | 작업 12 허점 시험 단계 2 재시험(사용자 실행) | `tests/evidence/20261213-1554-attacks-stage2v.md` | 없음 | **고친 뒤 상태.** 막힘(400, approved false): V1, V1c, V3d, V3d-2(\u3164), V3a, V3a-2(\u3164), V2a, V2b, V4b, 대조-가장, 대조-중복. 승인(204): V4c, V4a, V1b, 대조-정상, 대칭(자료에만 \u200B). E1: 응C가 끝난 대회 「[시험] 종료 직전 응시」(승인 5개, 정답 공개 뒤)에 응시 시작하자 400 `QZ_BLOCKED:이미 끝난 대회입니다.`, 응C의 응시 행 `[]`. 17개 모두 기대와 같음. 고치기 전 원문은 38c6652, fef4bb6 커밋의 파일 |
 | 2026-12-13 15:59 | 0918184 | 작업 12 questions 시험 전체 다시(사용자 실행) | `tests/evidence/20261213-1559-attacks-questions-all-after2.md` | 없음 | `Tests  62 passed (62)`, 종료 코드 0 |
 | 2026-12-13 18:30 | 33c990a(배포판 d80135f와 앱 코드 같음) | 작업 12 단계 0 배포 뒤 재확인(클로드 실행, 로그인 없음) | `tests/evidence/20261213-1830-attacks-stage0.md` | 없음 | **고친 뒤 상태.** 배포 화면 build-sha `d80135f`(푸시한 HEAD). `/`, 대회 화면, `/contests/abc` 모두 `x-frame-options: DENY`, `content-security-policy: frame-ancestors 'none'`, `x-content-type-options: nosniff`, `x-powered-by: (없음)`. `/contests/abc`, 0 uuid 대회, 따옴표 주소 모두 404에 「찾을 수 없」 있음, 영어 「This page could not be found」 없음. 오류 낱말 [digest]는 고치기 전(15:18 파일)에도 같았고 Next.js의 404 표지임. 고치기 전 원문은 38c6652의 `20261213-1518-attacks-stage0.md`, `20261213-1519-attacks-stage0-404.md` |
+| 2026-12-13 18:31 | 94b4f49 | 작업 12 시험 대회 정리(클로드, Supabase MCP, 사용자 승인 뒤) | `tests/evidence/20261213-1831-attacks-cleanup.md` | 없음 | 허점 시험이 만든 대회 8개를 id 목록으로만 지움(답안 10, 응시 문항 15, 응시 3, 문항 63, 자료 6, 대회 8). qz_contests 전체 11개에서 3개로 8개만 줄었고, 남은 3개는 작업 10 시험 대회. 문항만 남은 행 0개 |
 
 ## 보고서 3.3절 4번 필수 대화 화면
 
