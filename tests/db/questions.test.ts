@@ -1,6 +1,6 @@
 // 2026-12-13 01:47 KST
 // 작업 5: 자료, 문항, 승인. 실제 Supabase 프로젝트에 시험 계정으로 요청한다.
-import { afterAll, describe, expect, test } from 'vitest';
+import { afterAll, describe, expect, test, vi } from 'vitest';
 import {
   addQuestions,
   admin,
@@ -12,6 +12,8 @@ import {
   makeContest,
   shiftContest,
 } from './helpers';
+
+vi.setConfig({ testTimeout: 20_000 });
 
 type Client = Awaited<ReturnType<typeof asUser>>;
 type Q = {
