@@ -1,0 +1,204 @@
+-- @@ o=10
+create schema if not exists qz_private;
+-- @@ o=101
+create table public.qz_attempt_items (
+  attempt_id uuid not null,
+  "position" smallint not null,
+  question_id uuid not null,
+  choice_order smallint[] not null
+);
+-- @@ o=102
+create table public.qz_attempts (
+  id uuid default gen_random_uuid() not null,
+  contest_id uuid not null,
+  player_id uuid not null,
+  started_at timestamp with time zone default now() not null,
+  submitted_at timestamp with time zone,
+  score integer,
+  is_late boolean,
+  leave_count integer default 0 not null
+);
+-- @@ o=103
+create table public.qz_contests (
+  id uuid default gen_random_uuid() not null,
+  setter_id uuid not null,
+  title text not null,
+  starts_at timestamp with time zone not null,
+  ends_at timestamp with time zone not null,
+  created_at timestamp with time zone default now() not null
+);
+-- @@ o=104
+create table public.qz_profiles (
+  user_id uuid not null,
+  display_name text not null,
+  role text not null,
+  created_at timestamp with time zone default now() not null
+);
+-- @@ o=105
+create table public.qz_questions (
+  id uuid default gen_random_uuid() not null,
+  contest_id uuid not null,
+  body text not null,
+  choices text[] not null,
+  correct_choice smallint not null,
+  approved boolean default false not null,
+  criterion text default ''::text not null,
+  evidence text default ''::text not null,
+  evidence_source text default ''::text not null,
+  origin text default 'manual'::text not null,
+  created_at timestamp with time zone default now() not null
+);
+-- @@ o=106
+create table public.qz_responses (
+  attempt_id uuid not null,
+  question_id uuid not null,
+  choice smallint not null
+);
+-- @@ o=107
+create table public.qz_sources (
+  contest_id uuid not null,
+  body text default ''::text not null,
+  updated_at timestamp with time zone default now() not null
+);
+-- @@ o=201
+alter table only public.qz_attempt_items add constraint qz_attempt_items_pkey PRIMARY KEY (attempt_id, "position");
+-- @@ o=202
+alter table only public.qz_attempt_items add constraint qz_attempt_items_attempt_id_question_id_key UNIQUE (attempt_id, question_id);
+-- @@ o=203
+alter table only public.qz_attempt_items add constraint qz_attempt_items_choice_order_check CHECK (((array_ndims(choice_order) = 1) AND (cardinality(choice_order) = 4) AND (choice_order @> '{1,2,3,4}'::smallint[]) AND (choice_order <@ '{1,2,3,4}'::smallint[])));
+-- @@ o=204
+alter table only public.qz_attempt_items add constraint qz_attempt_items_position_check CHECK ((("position" >= 1) AND ("position" <= 20)));
+-- @@ o=205
+alter table only public.qz_attempt_items add constraint qz_attempt_items_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES qz_attempts(id);
+-- @@ o=206
+alter table only public.qz_attempt_items add constraint qz_attempt_items_question_id_fkey FOREIGN KEY (question_id) REFERENCES qz_questions(id);
+-- @@ o=207
+alter table only public.qz_attempts add constraint qz_attempts_pkey PRIMARY KEY (id);
+-- @@ o=208
+alter table only public.qz_attempts add constraint qz_attempts_once UNIQUE (contest_id, player_id);
+-- @@ o=209
+alter table only public.qz_attempts add constraint qz_attempts_leave_count_check CHECK ((leave_count >= 0));
+-- @@ o=210
+alter table only public.qz_attempts add constraint qz_attempts_score_check CHECK ((score >= 0));
+-- @@ o=211
+alter table only public.qz_attempts add constraint qz_attempts_submit_after_start CHECK ((submitted_at >= started_at));
+-- @@ o=212
+alter table only public.qz_attempts add constraint qz_attempts_submit_state CHECK ((((submitted_at IS NULL) = (score IS NULL)) AND ((submitted_at IS NULL) = (is_late IS NULL))));
+-- @@ o=213
+alter table only public.qz_attempts add constraint qz_attempts_contest_id_fkey FOREIGN KEY (contest_id) REFERENCES qz_contests(id);
+-- @@ o=214
+alter table only public.qz_attempts add constraint qz_attempts_player_id_fkey FOREIGN KEY (player_id) REFERENCES qz_profiles(user_id);
+-- @@ o=215
+alter table only public.qz_contests add constraint qz_contests_pkey PRIMARY KEY (id);
+-- @@ o=216
+alter table only public.qz_contests add constraint qz_contests_length CHECK ((((ends_at - starts_at) >= '00:06:00'::interval) AND ((ends_at - starts_at) <= '24:00:00'::interval)));
+-- @@ o=217
+alter table only public.qz_contests add constraint qz_contests_title_check CHECK (((char_length(title) <= 100) AND (btrim(title) <> ''::text)));
+-- @@ o=218
+alter table only public.qz_contests add constraint qz_contests_setter_id_fkey FOREIGN KEY (setter_id) REFERENCES qz_profiles(user_id);
+-- @@ o=219
+alter table only public.qz_profiles add constraint qz_profiles_pkey PRIMARY KEY (user_id);
+-- @@ o=220
+alter table only public.qz_profiles add constraint qz_profiles_display_name_check CHECK ((((char_length(display_name) >= 1) AND (char_length(display_name) <= 30)) AND (display_name = btrim(display_name)) AND (POSITION(('@'::text) IN (display_name)) = 0)));
+-- @@ o=221
+alter table only public.qz_profiles add constraint qz_profiles_role_check CHECK ((role = ANY (ARRAY['setter'::text, 'player'::text])));
+-- @@ o=222
+alter table only public.qz_profiles add constraint qz_profiles_user_id_fkey FOREIGN KEY (user_id) REFERENCES auth.users(id);
+-- @@ o=223
+alter table only public.qz_questions add constraint qz_questions_pkey PRIMARY KEY (id);
+-- @@ o=224
+alter table only public.qz_questions add constraint qz_questions_body_check CHECK ((btrim(body) <> ''::text));
+-- @@ o=225
+alter table only public.qz_questions add constraint qz_questions_choices_check CHECK (((array_ndims(choices) = 1) AND (cardinality(choices) = 4) AND (array_position(choices, NULL::text) IS NULL)));
+-- @@ o=226
+alter table only public.qz_questions add constraint qz_questions_correct_choice_check CHECK (((correct_choice >= 1) AND (correct_choice <= 4)));
+-- @@ o=227
+alter table only public.qz_questions add constraint qz_questions_origin_check CHECK ((origin = ANY (ARRAY['manual'::text, 'ai'::text])));
+-- @@ o=228
+alter table only public.qz_questions add constraint qz_questions_contest_id_fkey FOREIGN KEY (contest_id) REFERENCES qz_contests(id);
+-- @@ o=229
+alter table only public.qz_responses add constraint qz_responses_pkey PRIMARY KEY (attempt_id, question_id);
+-- @@ o=230
+alter table only public.qz_responses add constraint qz_responses_choice_check CHECK (((choice >= 1) AND (choice <= 4)));
+-- @@ o=231
+alter table only public.qz_responses add constraint qz_responses_attempt_id_fkey FOREIGN KEY (attempt_id) REFERENCES qz_attempts(id);
+-- @@ o=232
+alter table only public.qz_responses add constraint qz_responses_question_id_fkey FOREIGN KEY (question_id) REFERENCES qz_questions(id);
+-- @@ o=233
+alter table only public.qz_sources add constraint qz_sources_pkey PRIMARY KEY (contest_id);
+-- @@ o=234
+alter table only public.qz_sources add constraint qz_sources_body_check CHECK ((char_length(body) <= 20000));
+-- @@ o=235
+alter table only public.qz_sources add constraint qz_sources_contest_id_fkey FOREIGN KEY (contest_id) REFERENCES qz_contests(id);
+-- @@ o=301
+CREATE INDEX qz_attempts_player_id_idx ON public.qz_attempts USING btree (player_id);
+-- @@ o=302
+CREATE INDEX qz_contests_created_at_idx ON public.qz_contests USING btree (created_at DESC);
+-- @@ o=303
+CREATE INDEX qz_contests_setter_id_idx ON public.qz_contests USING btree (setter_id);
+-- @@ o=304
+CREATE INDEX qz_questions_contest_id_idx ON public.qz_questions USING btree (contest_id);
+-- @@ o=501
+revoke all on table public.qz_attempt_items from public, anon, authenticated;
+grant SELECT on table public.qz_attempt_items to authenticated;
+grant DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.qz_attempt_items to service_role;
+-- @@ o=502
+revoke all on table public.qz_attempts from public, anon, authenticated;
+grant SELECT on table public.qz_attempts to authenticated;
+grant DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.qz_attempts to service_role;
+-- @@ o=503
+revoke all on table public.qz_contests from public, anon, authenticated;
+grant SELECT on table public.qz_contests to anon;
+grant SELECT on table public.qz_contests to authenticated;
+grant DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.qz_contests to service_role;
+-- @@ o=504
+revoke all on table public.qz_profiles from public, anon, authenticated;
+grant SELECT on table public.qz_profiles to authenticated;
+grant DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.qz_profiles to service_role;
+-- @@ o=505
+revoke all on table public.qz_questions from public, anon, authenticated;
+grant SELECT on table public.qz_questions to authenticated;
+grant DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.qz_questions to service_role;
+-- @@ o=506
+revoke all on table public.qz_responses from public, anon, authenticated;
+grant SELECT on table public.qz_responses to authenticated;
+grant DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.qz_responses to service_role;
+-- @@ o=507
+revoke all on table public.qz_sources from public, anon, authenticated;
+grant SELECT on table public.qz_sources to authenticated;
+grant DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE on table public.qz_sources to service_role;
+-- @@ o=601
+alter table public.qz_attempt_items enable row level security;
+-- @@ o=602
+alter table public.qz_attempts enable row level security;
+-- @@ o=603
+alter table public.qz_contests enable row level security;
+-- @@ o=604
+alter table public.qz_profiles enable row level security;
+-- @@ o=605
+alter table public.qz_questions enable row level security;
+-- @@ o=606
+alter table public.qz_responses enable row level security;
+-- @@ o=607
+alter table public.qz_sources enable row level security;
+-- @@ o=701
+create policy qz_attempt_items_select_own on public.qz_attempt_items as permissive for select to authenticated
+  using (qz_private.is_attempt_owner(attempt_id));
+-- @@ o=702
+create policy qz_attempts_select_own_or_setter on public.qz_attempts as permissive for select to authenticated
+  using (((player_id = ( SELECT auth.uid() AS uid)) OR qz_private.is_contest_setter(contest_id)));
+-- @@ o=703
+create policy qz_contests_select_all on public.qz_contests as permissive for select to anon, authenticated
+  using (true);
+-- @@ o=704
+create policy qz_profiles_select_own on public.qz_profiles as permissive for select to authenticated
+  using ((user_id = ( SELECT auth.uid() AS uid)));
+-- @@ o=705
+create policy qz_questions_select_setter on public.qz_questions as permissive for select to authenticated
+  using (qz_private.is_contest_setter(contest_id));
+-- @@ o=706
+create policy qz_responses_select_own on public.qz_responses as permissive for select to authenticated
+  using (qz_private.is_attempt_owner(attempt_id));
+-- @@ o=707
+create policy qz_sources_select_setter on public.qz_sources as permissive for select to authenticated
+  using (qz_private.is_contest_setter(contest_id));
