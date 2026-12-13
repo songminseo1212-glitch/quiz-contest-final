@@ -72,7 +72,7 @@ out('');
 // ── 0-3 보안 머리글 ──
 out('## 0-3 응답 보안 머리글');
 out('```');
-for (const p of ['/', pages[3] ?? '/login']) {
+for (const p of ['/', pages[3] ?? '/login', '/contests/abc']) {
   const res = await fetch(`${DEPLOY}${p}`, { redirect: 'manual' });
   out(`GET ${p} → ${res.status}`);
   for (const h of ['x-frame-options', 'content-security-policy', 'strict-transport-security', 'x-content-type-options', 'referrer-policy', 'permissions-policy', 'x-powered-by']) {
@@ -167,7 +167,7 @@ for (const p of ['/contests/abc', `/contests/${ZERO}`, "/contests/'%20or%201=1--
   const res = await fetch(`${DEPLOY}${p}`, { redirect: 'manual' });
   const text = await res.text();
   const leaks = ['PGRST', '22P02', 'invalid input syntax', 'stack', 'Error:', 'digest'].filter((w) => text.includes(w));
-  out(`GET ${p} → ${res.status}, 「찾을 수 없」 ${text.includes('찾을 수 없') ? '있음' : '없음'}, 오류 낱말 [${leaks.join(', ')}]`);
+  out(`GET ${p} → ${res.status}, 「찾을 수 없」 ${text.includes('찾을 수 없') ? '있음' : '없음'}, 영어 「This page could not be found」 ${text.includes('This page could not be found') ? '있음' : '없음'}, 오류 낱말 [${leaks.join(', ')}]`);
 }
 out('```');
 out('');
