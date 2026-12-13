@@ -167,6 +167,79 @@ describe('save and approve', () => {
   }, 60_000);
 });
 
+// 작업 12 허점 시험(tests/evidence/20261213-1523-attacks-stage2.md)에서 뚫린 승인 규칙 우회. 보이지 않는 글자(폭 없는 공백 등)와 호환 문자.
+describe('task12 invisible characters', () => {
+  test('blocks superlative split by zero width space in body (V1)', async () => {
+    const { setter, id } = await draft({ body: '가​장 큰 것은?' });
+    await expectBlocked(approve(setter, id), '판단 기준');
+  });
+
+  test('blocks superlative split by zero width joiner in a choice (V1c)', async () => {
+    const { setter, id } = await draft({ choices: ['최‍고 기록', '나', '다', '라'] });
+    await expectBlocked(approve(setter, id), '판단 기준');
+  });
+
+  test('blocks criterion that is only a zero width space (V3d)', async () => {
+    const { setter, id } = await draft({ body: '가장 큰 것은?', criterion: '​' });
+    await expectBlocked(approve(setter, id), '판단 기준');
+  });
+
+  test('blocks criterion that is only a hangul filler', async () => {
+    const { setter, id } = await draft({ body: '가장 큰 것은?', criterion: 'ㅤ' });
+    await expectBlocked(approve(setter, id), '판단 기준');
+  });
+
+  test('blocks evidence_source that is only a zero width space (V3a)', async () => {
+    const { setter, id } = await draft({ source: '​' });
+    await expectBlocked(approve(setter, id), '근거의 출처');
+  });
+
+  test('blocks evidence_source that is only a hangul filler', async () => {
+    const { setter, id } = await draft({ source: 'ㅤ' });
+    await expectBlocked(approve(setter, id), '근거의 출처');
+  });
+
+  test('blocks choices that differ only by a zero width space (V2a)', async () => {
+    const { setter, id } = await draft({ choices: ['서울', '서울​', '부산', '대구'] });
+    await expectBlocked(approve(setter, id), '선택지');
+  });
+
+  test('blocks choices that differ only by full width form (V2b)', async () => {
+    const { setter, id } = await draft({ choices: ['Ａ', 'A', 'B', 'C'] });
+    await expectBlocked(approve(setter, id), '선택지');
+  });
+
+  test('blocks evidence with no letter or digit (V4b)', async () => {
+    const { setter, id } = await draft({ evidence: '.' });
+    await expectBlocked(approve(setter, id), '근거 문장');
+  });
+
+  // 지우기는 자료와 근거 문장 양쪽에 똑같이 써야 한다. 한쪽에만 쓰면 아래 두 정상 승인이 막힌다.
+  test('approves when only the source has a zero width space', async () => {
+    const { setter, id } = await draft({ evidence: '근거 문장입니다.' }, '근거​ 문장입니다. 다른 문장도 있습니다.');
+    expect((await approve(setter, id)).error).toBeNull();
+    expect(await approved(id)).toBe(true);
+  });
+
+  test('approves when only the evidence has a zero width space (V4c)', async () => {
+    const { setter, id } = await draft({ evidence: '근거​ 문장입니다.' });
+    expect((await approve(setter, id)).error).toBeNull();
+    expect(await approved(id)).toBe(true);
+  });
+
+  test('stored text keeps the original characters', async () => {
+    const { id } = await draft({ choices: ['Ａ', 'B', 'C', 'D'], body: '가​나' });
+    const { data } = await admin().from('qz_questions').select('body, choices').eq('id', id).single();
+    expect(data).toEqual({ body: '가​나', choices: ['Ａ', 'B', 'C', 'D'] });
+  });
+
+  // 해결하지 않기로 한 것(사용자 결정): 한 글자 근거 문장은 자료에 있으면 승인된다.
+  test('single letter evidence that is in the source is still approved (V4a, not fixed)', async () => {
+    const { setter, id } = await draft({ evidence: '근' });
+    expect((await approve(setter, id)).error).toBeNull();
+  });
+});
+
 describe('invalid input to qz_save_question', () => {
   test.each<[string, Q]>([
     ['blank body', { body: '   ' }],
